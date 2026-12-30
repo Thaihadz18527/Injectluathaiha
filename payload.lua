@@ -6567,7 +6567,100 @@ end -- ================================================================
       end
       return N.Alias
     end
+    local function refreshSettingKey(k)
+      pcall(function()
+        if EventSystem and EVENTTYPE_SETTING and EVENTID_SETTING_OPTION_FORCEUPDATE then
+          EventSystem:postEvent(EVENTTYPE_SETTING, EVENTID_SETTING_OPTION_FORCEUPDATE, k)
+        end
+      end)
+    end
+    local function showNativeSettingTextPopup(opts)
+      opts = opts or {}
+      local ok = false
+      pcall(function()
+        if not UIManager or not UIManager.UI_Config or not UIManager.UI_Config.setting_cloud_search_popups then return end
+        local PopupClass = require("client.slua.umg.setting.Setting_Cloud_Search_Popups_UIBP")
+        if not PopupClass then return end
+        local S = _G._XThrlenSettingPopupState
+        if not S then
+          S = { token = 0, confirming = false, active = nil }
+          _G._XThrlenSettingPopupState = S
+          local origInit = PopupClass.OnInitialize
+          PopupClass.OnInitialize = function(self)
+            if origInit then origInit(self) end
+            if S.active and S.setupFn then pcall(S.setupFn, self) end
+          end
+          local origPost = PopupClass.OnPostInitialize
+          PopupClass.OnPostInitialize = function(self)
+            if origPost then origPost(self) end
+            if S.active and S.setupFn then pcall(S.setupFn, self) end
+          end
+          local origUse = PopupClass.OnNewButton_UseClick
+          PopupClass.OnNewButton_UseClick = function(self)
+            if S.active and not S.confirming then
+              S.confirming = true
+              local txt = ""
+              pcall(function()
+                if self.UIRoot and self.UIRoot.EditableTextBox_PlanName then
+                  txt = tostring(self.UIRoot.EditableTextBox_PlanName:GetText() or "")
+                end
+              end)
+              if txt == "" and self.currentInputCode then txt = tostring(self.currentInputCode) end
+              local cb = S.active.onConfirm
+              local rkeys = S.active.refreshKeys
+              S.active = nil
+              S.setupToken = nil
+              pcall(UIManager.CloseUI, UIManager.UI_Config.setting_cloud_search_popups)
+              S.confirming = false
+              if cb then pcall(cb, txt) end
+              if type(rkeys) == "table" then
+                for _, rk in ipairs(rkeys) do refreshSettingKey(rk) end
+              end
+              return
+            end
+            if origUse then return origUse(self) end
+          end
+        end
+        S.token = S.token + 1
+        S.confirming = false
+        S.setupToken = nil
+        S.active = {
+          token = S.token,
+          title = opts.title or "INPUT",
+          value = tostring(opts.value or ""),
+          onConfirm = opts.onConfirm,
+          refreshKeys = opts.refreshKeys or {},
+        }
+        S.setupFn = function(ui)
+          local st = S.active
+          if not st or not ui or not ui.UIRoot or S.setupToken == st.token then return end
+          S.setupToken = st.token
+          if ui.Common_Popup_Small_UIBP and ui.Common_Popup_Small_UIBP.SetData then
+            ui.Common_Popup_Small_UIBP:SetData(ui, st.title)
+          end
+          if ui.UIRoot.EditableTextBox_PlanName then
+            ui.UIRoot.EditableTextBox_PlanName:SetText(st.value)
+          end
+          if ui.UIRoot.EditableTextBox_Tip then
+            ui.UIRoot.EditableTextBox_Tip:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed)
+          end
+          if ui.UIRoot.TextBlock_CurrentPlan then
+            ui.UIRoot.TextBlock_CurrentPlan:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed)
+          end
+        end
+        UIManager.ShowUI(UIManager.UI_Config.setting_cloud_search_popups)
+        local ui = UIManager.GetUI(UIManager.UI_Config.setting_cloud_search_popups)
+        if ui then pcall(S.setupFn, ui) end
+        ok = true
+      end)
+      return ok
+    end
+    _G._XThrlenShowNativeSettingTextPopup = showNativeSettingTextPopup
+
     function N.Cycle()
+      if (_G.MWConfig or {}).FakeDisplayName then
+        N.Restore()
+      end
       local idx = 1
       for i, v in ipairs(names) do
         if v == N.Alias then
@@ -6579,12 +6672,18 @@ end -- ================================================================
       _G.MWState = _G.MWState or {}
       _G.MWState.CustomTextData = _G.MWState.CustomTextData or {}
       _G.MWState.CustomTextData.CustomDisplayName = N.Alias
+      _G.BeysaName = _G.BeysaName or {}
+      _G.BeysaName.name = N.Alias
       if not (_G.MWConfig or {}).FakeDisplayName then
         N.SetEnabled(true)
       else
         N.CompletedScene = nil;
         N.Scan = nil
       end
+      pcall(N.Tick)
+      refreshSettingKey("NeonAction_cycle_name")
+      refreshSettingKey("NeonAction_custom_name")
+      refreshSettingKey("ModMenu_FakeDisplayName")
       return N.Alias
     end
     function N.SetCustom(text)
@@ -6594,6 +6693,9 @@ end -- ================================================================
       local cleaned = text:gsub('[\r\n]', ''):gsub('^%s+', ''):gsub('%s+$', '')
       if cleaned == '' or # cleaned > 40 then
         return false
+      end
+      if (_G.MWConfig or {}).FakeDisplayName then
+        N.Restore()
       end
       N.Alias = cleaned
       _G.MWState = _G.MWState or {}
@@ -6607,6 +6709,10 @@ end -- ================================================================
         N.CompletedScene = nil;
         N.Scan = nil
       end
+      pcall(N.Tick)
+      refreshSettingKey("NeonAction_cycle_name")
+      refreshSettingKey("NeonAction_custom_name")
+      refreshSettingKey("ModMenu_FakeDisplayName")
       if _G.XThrlenScheduleSave then
         pcall(_G.XThrlenScheduleSave, 'setting')
       end
@@ -6616,98 +6722,17 @@ end -- ================================================================
       if _G.LM and _G.LM.open and _G.LM.SetOpen then
         pcall(_G.LM.SetOpen, false)
       end
-      local box = nil
-      pcall(function()
-        box = CGame and CGame:NewObjectFromPath('/Script/UMG.EditableTextBox')
-      end)
-      local function destroyBox()
-        pcall(function()
-          if box and slua.isValid(box) then
-            local E = UEnums and UEnums.ESlateVisibility
-            if E and box.SetVisibility then
-              box:SetVisibility(E.Collapsed)
-            end
-            if box.RemoveFromParent then
-              box:RemoveFromParent()
-            end
-          end
-        end)
-        box = nil
+      local cur = (_G.MWState and _G.MWState.CustomTextData and _G.MWState.CustomTextData.CustomDisplayName) or N.Alias or ''
+      if showNativeSettingTextPopup({
+        title = "NHẬP TÊN HIỂN THỊ",
+        value = cur,
+        refreshKeys = { "NeonAction_custom_name", "NeonAction_cycle_name" },
+        onConfirm = function(txt) N.SetCustom(txt) end,
+      }) then
+        return true
       end
-      if box and slua.isValid(box) then
-        pcall(function()
-          box:SetHintText('Enter custom name...')
-        end)
-        local cur = (_G.MWState and _G.MWState.CustomTextData and _G.MWState.CustomTextData.CustomDisplayName) or N.Alias or ''
-        if cur ~= '' then
-          pcall(function()
-            box:SetText(tostring(cur))
-          end)
-        end
-        pcall(function()
-          box:SetForegroundColor(FLinearColor(1, 1, 1, 1))
-        end)
-        local added = false
-        pcall(function()
-          local hud = require('game_frontend_hud')
-          if hud and hud.AddToContainer and UIContainers and UIContainers.Top then
-            hud.AddToContainer(UIContainers.Top, box, 10001)
-            added = true
-          end
-        end)
-        if not added then
-          pcall(function()
-            local canvas = _G.GetCanvas and _G.GetCanvas()
-            if canvas and canvas.AddChildToCanvas then
-              canvas:AddChildToCanvas(box)
-              added = true
-            end
-          end)
-        end
-        if added then
-          pcall(function()
-            local WLL = import('WidgetLayoutLibrary')
-            local slot = WLL and WLL.SlotAsCanvasSlot and WLL.SlotAsCanvasSlot(box)
-            if slot then
-              slot:SetAnchors(FAnchors(0.5, 0.5, 0.5, 0.5))
-              slot:SetAlignment(FVector2D(0.5, 0.5))
-              slot:SetPosition(FVector2D(0, 25))
-              slot:SetSize(FVector2D(340, 44))
-            end
-          end)
-        end
-      end
-      local curDisplay = (_G.MWState and _G.MWState.CustomTextData and _G.MWState.CustomTextData.CustomDisplayName) or N.Alias or '-'
-      local okPop = pcall(function()
-        if not (_G.LegalMsg and _G.LegalMsg.ShowOnePopUI) then
-          error('no LegalMsg')
-        end
-        _G.LegalMsg.ShowOnePopUI({
-          tabType = 999,
-          title = 'CUSTOM NAME',
-          content = 'Current: ' .. tostring(curDisplay) .. '\n\nEnter new name below, then press Apply.\n\n\n',
-          btnOKText = 'Apply',
-          btnCancleText = 'Close',
-          acceptFunc = function()
-            local txt = ''
-            pcall(function()
-              if box and slua.isValid(box) then
-                txt = tostring(box:GetText() or '')
-              end
-            end)
-            N.SetCustom(txt)
-            destroyBox()
-          end,
-          refuseFunc = function()
-            destroyBox()
-          end
-        })
-      end)
-      if not okPop then
-        destroyBox()
-        N.Cycle()
-      end
-      return okPop
+      N.Cycle()
+      return true
     end
     function N.Rewrite(text, formatted)
       local real = ownName()
@@ -6852,7 +6877,19 @@ end -- ================================================================
       end
       return N.Alias
     end
+    local function refreshUidSettingKeys()
+      pcall(function()
+        if EventSystem and EVENTTYPE_SETTING and EVENTID_SETTING_OPTION_FORCEUPDATE then
+          EventSystem:postEvent(EVENTTYPE_SETTING, EVENTID_SETTING_OPTION_FORCEUPDATE, "NeonAction_cycle_uid")
+          EventSystem:postEvent(EVENTTYPE_SETTING, EVENTID_SETTING_OPTION_FORCEUPDATE, "NeonAction_custom_uid")
+          EventSystem:postEvent(EVENTTYPE_SETTING, EVENTID_SETTING_OPTION_FORCEUPDATE, "ModMenu_FakeDisplayUID")
+        end
+      end)
+    end
     function N.Cycle()
+      if (_G.MWConfig or {}).FakeDisplayUID then
+        N.Restore()
+      end
       N.Alias = randomUID()
       _G.MWState = _G.MWState or {}
       _G.MWState.CustomTextData = _G.MWState.CustomTextData or {}
@@ -6863,7 +6900,43 @@ end -- ================================================================
         N.CompletedScene = nil;
         N.Scan = nil
       end
+      pcall(N.Tick)
+      refreshUidSettingKeys()
       return N.Alias
+    end
+    function N.SetCustom(text)
+      local cleaned = tostring(text or ""):gsub("%D", "")
+      if cleaned == "" or #cleaned > 15 then return false end
+      if (_G.MWConfig or {}).FakeDisplayUID then
+        N.Restore()
+      end
+      N.Alias = cleaned
+      _G.MWState = _G.MWState or {}
+      _G.MWState.CustomTextData = _G.MWState.CustomTextData or {}
+      _G.MWState.CustomTextData.CustomDisplayUID = N.Alias
+      if not (_G.MWConfig or {}).FakeDisplayUID then
+        N.SetEnabled(true)
+      else
+        N.CompletedScene = nil;
+        N.Scan = nil
+      end
+      pcall(N.Tick)
+      refreshUidSettingKeys()
+      if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
+      return true
+    end
+    function N.PromptCustomUID()
+      local cur = (_G.MWState and _G.MWState.CustomTextData and _G.MWState.CustomTextData.CustomDisplayUID) or N.Alias or randomUID()
+      if _G._XThrlenShowNativeSettingTextPopup and _G._XThrlenShowNativeSettingTextPopup({
+        title = "NHẬP UID HIỂN THỊ",
+        value = cur,
+        refreshKeys = { "NeonAction_custom_uid", "NeonAction_cycle_uid" },
+        onConfirm = function(txt) N.SetCustom(txt) end,
+      }) then
+        return true
+      end
+      N.Cycle()
+      return true
     end
     function N.Restore()
       N.Scan = nil;
@@ -6880,7 +6953,7 @@ end -- ================================================================
     function N.SetEnabled(value)
       local on = value == true or value == 1
       if on and not (_G.MWConfig or {}).FakeDisplayUID then
-        N.Alias = randomUID()
+        N.EnsureAlias()
       end
       _G.MWConfig = _G.MWConfig or {} _G.MWConfig.FakeDisplayUID = on
       if not on then
@@ -6893,6 +6966,8 @@ end -- ================================================================
       if _G.XThrlenSyncDisplayTimers then
         _G.XThrlenSyncDisplayTimers()
       end
+      pcall(N.Tick)
+      refreshUidSettingKeys()
       return true
     end
     function N.Tick()
@@ -27991,6 +28066,7 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
     LM.Translations['Save local draw progress'] = { labels.ModMenu_NadeemDrawPersist[2], labels.ModMenu_NadeemDrawPersist[3] }
     LM.Translations['Custom Name Input'] = { 'Nhập Tên Tùy Chỉnh', '自定义昵称输入' }
     LM.Translations['Change Display Name'] = { 'Đổi Tên Hiển Thị', '切换显示名称' }
+    LM.Translations['Custom UID Input'] = { 'Nhập UID Tùy Chỉnh', '自定义UID输入' }
     LM.Translations['Change Display UID'] = { 'Đổi UID Hiển Thị', '切换显示UID' }
     LM.Translations['Investigator Broadcast'] = { 'Thông Báo Thanh Tra', '巡查员播报' }
   end
@@ -28135,7 +28211,7 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
             deviceRight = true,
             keys = { 'ModMenu_FakeHWID', 'ModMenu_FakeUID', 'ModMenu_LowSpec', 'ModMenu_MenuMode', 'ModMenu_MenuLanguage',
             'ModMenu_PlayerNativeMarkers', 'ModMenu_FakeDisplayName', '_btn:custom_name|Custom Name Input',
-            '_btn:cycle_name|Change Display Name', 'ModMenu_FakeDisplayUID', '_btn:cycle_uid|Change Display UID',
+            '_btn:cycle_name|Change Display Name', 'ModMenu_FakeDisplayUID', '_btn:custom_uid|Custom UID Input', '_btn:cycle_uid|Change Display UID',
             'ModMenu_DedektifBroadcast', '_btn:dedektif_broadcast|Investigator Broadcast', 'ModMenu_AutoFeedback',
             '_btn:feedback_status|TRẠNG THÁI FEEDBACK', '_btn:reset|Reset Settings', '_info:device' }
           }
@@ -28893,10 +28969,32 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
           elseif key:sub(1, 5) == '_btn:' and AM.OpenWindow then
             local id, label = key:sub(6):match('^(.-)|(.*)$')
             stack[ # stack + 1] = { Key = 'NeonAction_' .. tostring(id), UI = AM.OpenWindow, Text = LM.Translate(label or id),
-            GetFunc = id == 'feedback_status' and function()
-              local feedback = _G.XThrlenAutoFeedback
-              return feedback and feedback.StatusText and feedback.StatusText() or 'Feedback chưa khởi tạo'
-            end or nil, SetFunc = function()
+            GetFunc = (function()
+              if id == 'feedback_status' then
+                return function()
+                  local feedback = _G.XThrlenAutoFeedback
+                  return feedback and feedback.StatusText and feedback.StatusText() or 'Feedback chưa khởi tạo'
+                end
+              elseif id == 'custom_name' or id == 'cycle_name' then
+                return function()
+                  local N = _G.XThrlenFakeDisplayName
+                  local cur = (_G.MWState and _G.MWState.CustomTextData and _G.MWState.CustomTextData.CustomDisplayName) or (N and N.Alias) or ''
+                  return (cur ~= '') and tostring(cur) or 'Chưa đặt'
+                end
+              elseif id == 'custom_uid' or id == 'cycle_uid' then
+                return function()
+                  local N = _G.XThrlenFakeDisplayUID
+                  local cur = (_G.MWState and _G.MWState.CustomTextData and _G.MWState.CustomTextData.CustomDisplayUID) or (N and N.Alias) or ''
+                  return (cur ~= '') and tostring(cur) or 'Ngẫu nhiên'
+                end
+              elseif id == 'dedektif_broadcast' then
+                return function()
+                  local N = _G.XThrlenFakeDisplayName
+                  return (N and N.Alias and N.Alias ~= '') and tostring(N.Alias) or 'Phát ngay'
+                end
+              end
+              return nil
+            end)(), SetFunc = function()
               if not XThrlenNeonAuthorized() then
                 return
               end
@@ -28913,6 +29011,8 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
                 _G.XThrlenFakeDisplayName.PromptCustomName()
               elseif id == 'cycle_name' and _G.XThrlenFakeDisplayName and _G.XThrlenFakeDisplayName.Cycle then
                 _G.XThrlenFakeDisplayName.Cycle()
+              elseif id == 'custom_uid' and _G.XThrlenFakeDisplayUID and _G.XThrlenFakeDisplayUID.PromptCustomUID then
+                _G.XThrlenFakeDisplayUID.PromptCustomUID()
               elseif id == 'cycle_uid' and _G.XThrlenFakeDisplayUID and _G.XThrlenFakeDisplayUID.Cycle then
                 _G.XThrlenFakeDisplayUID.Cycle()
               elseif id == 'dedektif_broadcast' and _G.BeysaShowHawkEyeBroadcast then
@@ -33223,11 +33323,25 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
       end
 
       if not shown and isManual then
+        local msgText = "Thanh Tra " .. tostring(titleStr) .. ": " .. tostring(playerName)
         pcall(function()
           if PopUpNoticeUI and PopUpNoticeUI.ShowFastNotice then
-            PopUpNoticeUI.ShowFastNotice("Investigator " .. tostring(titleStr) .. " " .. tostring(playerName))
+            PopUpNoticeUI.ShowFastNotice(msgText)
+            shown = true
           end
         end)
+        if not shown then
+          pcall(function()
+            local Msg = package.loaded["client.slua.logic.common.logic_common_msg_box"] or require("client.slua.logic.common.logic_common_msg_box")
+            if Msg and Msg.Show then
+              Msg.Show(1, "THÔNG BÁO THANH TRA", msgText, function() end, nil, "OK")
+              shown = true
+            end
+          end)
+        end
+        if not shown and _G.ShowNotice then
+          pcall(_G.ShowNotice, msgText)
+        end
       end
       return shown
     end
