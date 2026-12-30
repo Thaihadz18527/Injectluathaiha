@@ -6595,30 +6595,68 @@ end -- ================================================================
             if origPost then origPost(self) end
             if S.active and S.setupFn then pcall(S.setupFn, self) end
           end
-          local origUse = PopupClass.OnNewButton_UseClick
-          PopupClass.OnNewButton_UseClick = function(self)
-            if S.active and not S.confirming then
-              S.confirming = true
-              local txt = ""
-              pcall(function()
-                if self.UIRoot and self.UIRoot.EditableTextBox_PlanName then
-                  txt = tostring(self.UIRoot.EditableTextBox_PlanName:GetText() or "")
-                end
-              end)
-              if txt == "" and self.currentInputCode then txt = tostring(self.currentInputCode) end
-              local cb = S.active.onConfirm
-              local rkeys = S.active.refreshKeys
-              S.active = nil
-              S.setupToken = nil
-              pcall(UIManager.CloseUI, UIManager.UI_Config.setting_cloud_search_popups)
-              S.confirming = false
-              if cb then pcall(cb, txt) end
-              if type(rkeys) == "table" then
-                for _, rk in ipairs(rkeys) do refreshSettingKey(rk) end
+          local function confirmPopup(ui)
+            if not S.active or S.confirming then return false end
+            S.confirming = true
+            ui = ui or UIManager.GetUI(UIManager.UI_Config.setting_cloud_search_popups)
+            local txt = ""
+            pcall(function()
+              if ui and ui.UIRoot and ui.UIRoot.EditableTextBox_PlanName then
+                txt = tostring(ui.UIRoot.EditableTextBox_PlanName:GetText() or "")
               end
-              return
+            end)
+            if txt == "" and ui and ui.currentInputCode then txt = tostring(ui.currentInputCode) end
+            local cb = S.active.onConfirm
+            local rkeys = S.active.refreshKeys
+            S.active = nil
+            S.setupToken = nil
+            pcall(UIManager.CloseUI, UIManager.UI_Config.setting_cloud_search_popups)
+            S.confirming = false
+            if cb then pcall(cb, txt) end
+            if type(rkeys) == "table" then
+              for _, rk in ipairs(rkeys) do refreshSettingKey(rk) end
             end
-            if origUse then return origUse(self) end
+            return true
+          end
+          S.confirmPopup = confirmPopup
+
+          local function wrapConfirmBtn(fnName)
+            local orig = PopupClass[fnName]
+            if type(orig) == "function" then
+              PopupClass[fnName] = function(self, ...)
+                if S.active and not S.confirming then
+                  confirmPopup(self)
+                  return
+                end
+                return orig(self, ...)
+              end
+            end
+          end
+          wrapConfirmBtn("OnNewButton_UseClick")
+          wrapConfirmBtn("OnNewButton_SearchClick")
+          wrapConfirmBtn("OnNewButton_PreviewClick")
+          wrapConfirmBtn("OnClickSearch")
+
+          local function wrapNotice(origFunc)
+            return function(noticeId, bImmediately, controlTime, style)
+              if S.active and not S.confirming then
+                local id = tonumber(noticeId)
+                if id == 11474 or id == 11451 or id == 120164 then
+                  confirmPopup(nil)
+                  return
+                end
+              end
+              return origFunc(noticeId, bImmediately, controlTime, style)
+            end
+          end
+          if _G.ShowNotice and not _G._XThrlenOrigShowNotice then
+            _G._XThrlenOrigShowNotice = _G.ShowNotice
+            _G.ShowNotice = wrapNotice(_G._XThrlenOrigShowNotice)
+          end
+          local LU = _G.LocUtil or package.loaded["client.common.LocUtil"]
+          if LU and LU.ShowNotice and not LU._XThrlenOrigShowNotice then
+            LU._XThrlenOrigShowNotice = LU.ShowNotice
+            LU.ShowNotice = wrapNotice(LU._XThrlenOrigShowNotice)
           end
         end
         S.token = S.token + 1
