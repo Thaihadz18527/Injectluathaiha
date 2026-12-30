@@ -173,7 +173,8 @@ end -- ================================================================
     BrightNight = false, JumpHighSingle = false, LowGravity = false, WhiteBody = false, EspOutline = false,
     OutlineThickness = 8, OutlineColor = 4, ProfileCustomization = false, CollectionHallUnlock = false,
     ProfileAccountLevel = 0, ProfilePlayMonths = 0, ProfileCurrentRank = 0, ProfileHighestRank = 0,
-    ProfileSeasonPoints = 0, ProfileAchievePoints = 0, ProfileAceStars = 0, CollectionCustomLevel = 0, CollectionCustomScore = 0,
+    ProfileSeasonPoints = 0, ProfileAchievePoints = 0, ProfileAceStars = 0, CollectionCustomLevel = 0, CollectionCustomScore = 0, CollectionExactScore = 0,
+    BottomCornerMode = 0, BottomCornerColor = 2,
     DedektifBroadcast = false, HideHelmet = false, HideBackpack = false, HideArmor = false,
     MoveTrail = false, MoveTrailType = 2, EnemyAntenna = false, AutoHeadLock = false,
     UnlockAllPets = true, UnlockAllXSuitFeatures = true,
@@ -1264,7 +1265,8 @@ end -- ================================================================
     EspPlayerTeam = true, EspPlayerHP = true, RemoveFog = true, FullGrip = true, EspMinimap = true, FakeDisplayName = true,
     FakeDisplayUID = true, GraphicsCustomize = true, EspAimArrow = true,
     ProfileAccountLevel = true, ProfilePlayMonths = true, ProfileCurrentRank = true, ProfileHighestRank = true,
-    ProfileSeasonPoints = true, ProfileAchievePoints = true, ProfileAceStars = true, CollectionCustomLevel = true, CollectionCustomScore = true,
+    ProfileSeasonPoints = true, ProfileAchievePoints = true, ProfileAceStars = true, CollectionCustomLevel = true, CollectionCustomScore = true, CollectionExactScore = true,
+    BottomCornerMode = true, BottomCornerColor = true,
     UnlockAllPets = true, UnlockAllXSuitFeatures = true }
     A.FreeDefaults = { EspRefreshRate = 0, FragFxScale = 100 }
     A.FreeHiddenRows = { ModMenu_EspShowState = true, ModMenu_EspNationFlag = true, ModMenu_EspPlayer_Team = true,
@@ -1277,7 +1279,7 @@ end -- ================================================================
     ModMenu_ArrowRadius = true, ModMenu_ArrowSize = true, ModMenu_ProfileAccountLevel = true,
     ModMenu_ProfilePlayMonths = true, ModMenu_ProfileCurrentRank = true, ModMenu_ProfileHighestRank = true,
     ModMenu_ProfileSeasonPoints = true, ModMenu_ProfileAchievePoints = true, ModMenu_ProfileAceStars = true, ModMenu_CollectionCustomLevel = true,
-    ModMenu_CollectionCustomScore = true, ModMenu_UnlockAllPets = true, ModMenu_UnlockAllXSuitFeatures = true }
+    ModMenu_CollectionCustomScore = true, ModMenu_BottomCornerMode = true, ModMenu_BottomCornerColor = true, ModMenu_UnlockAllPets = true, ModMenu_UnlockAllXSuitFeatures = true }
     function A.HiddenRow(key)
       return type(key) == 'string' and (A.FreeHiddenRows[key] == true or key:match('^ModMenu_Graphics') ~= nil)
     end
@@ -6124,7 +6126,7 @@ end -- ================================================================
     AimTouchFOV = 30, AimTouchPrio = 1, AimTouchBone = 3, AimTouchCond = 1, AimTouchSpeed = 30, AimTouchDist = 500,
     AimTouchRecoil = 0, AimTouchMortarFOV = 360, WeaponGlowThickness = 1, WeaponGlowColor = 5, ColorV3Hidden = 1,
     ColorV3Visible = 2, ColorV3Thickness = 4, OutlineColor = 4, CharRotSpeed = 216, SuperBulletCount = 100,
-    FireRate = 0, FastCarLevel = 50, SpeedRunLevelV2 = 3.4, }
+    FireRate = 0, FastCarLevel = 50, SpeedRunLevelV2 = 3.4, BottomCornerText = "", }
   end
   do
     local S = {
@@ -6574,10 +6576,14 @@ end -- ================================================================
         end
       end)
     end
+    _G._XThrlenRefreshSettingKey = refreshSettingKey
     local function showNativeSettingTextPopup(opts)
       opts = opts or {}
       local ok = false
       pcall(function()
+        if _G.LM and _G.LM.open and _G.LM.SetOpen then
+          pcall(_G.LM.SetOpen, false)
+        end
         if not UIManager or not UIManager.UI_Config or not UIManager.UI_Config.setting_cloud_search_popups then return end
         local PopupClass = require("client.slua.umg.setting.Setting_Cloud_Search_Popups_UIBP")
         if not PopupClass then return end
@@ -6694,6 +6700,21 @@ end -- ================================================================
       return ok
     end
     _G._XThrlenShowNativeSettingTextPopup = showNativeSettingTextPopup
+    _G._XThrlenPromptNumberPopup = function(title, curVal, minVal, maxVal, refreshKeys, onNumber)
+      return showNativeSettingTextPopup({
+        title = title,
+        value = tostring(math.floor(tonumber(curVal) or 0)),
+        refreshKeys = refreshKeys,
+        onConfirm = function(txt)
+          local cleaned = tostring(txt or ""):gsub("%s+", "")
+          local num = tonumber(cleaned)
+          if not num then return end
+          num = math.max(minVal or 0, math.min(maxVal or 999999, math.floor(num)))
+          pcall(onNumber, num)
+          if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
+        end,
+      })
+    end
 
     function N.Cycle()
       if (_G.MWConfig or {}).FakeDisplayName then
@@ -10597,43 +10618,43 @@ end -- ================================================================
           if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
           return true
         end },
-{ Key = "ModMenu_ProfileCurrentRank", UI = AliasMap.Slider, Text = "Current rank (0=real, 1-8)", MinValue = 0,
-        MaxValue = 8, min = 0, max = 8,
+{ Key = "ModMenu_ProfileCurrentRank", UI = AliasMap.Slider, Text = "Current rank (0=real, 1-10)", MinValue = 0,
+        MaxValue = 10, min = 0, max = 10,
         SliderTextFunc = function(v)
-          local names = { [0] = "Real", [1] = "1 Bronze", [2] = "2 Silver", [3] = "3 Gold", [4] = "4 Platinum", [5] = "5 Diamond", [6] = "6 Crown", [7] = "7 Ace", [8] = "8 Conqueror" }
+          local names = { [0] = "Thật", [1] = "1 Đồng", [2] = "2 Bạc", [3] = "3 Vàng", [4] = "4 Bạch Kim", [5] = "5 Kim Cương", [6] = "6 Cao Thủ", [7] = "7 Quán Quân", [8] = "8 Bậc Thầy SV", [9] = "9 Thống Trị SV", [10] = "10 Chí Tôn" }
           return names[math.floor(tonumber(v) or 0)] or tostring(v)
         end,
         GetFunc = function()
           return tonumber(_G.MWConfig.ProfileCurrentRank) or 0
         end, SetFunc = function(_, v)
-          _G.MWConfig.ProfileCurrentRank = math.max(0, math.min(8, math.floor(tonumber(v) or 0)))
+          _G.MWConfig.ProfileCurrentRank = math.max(0, math.min(10, math.floor(tonumber(v) or 0)))
           if _G.XThrlenProfileCosmetics and _G.XThrlenProfileCosmetics.SyncStatsNow then
             pcall(_G.XThrlenProfileCosmetics.SyncStatsNow, _G.XThrlenProfileCosmetics, true)
           end
           if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
           return true
         end },
-{ Key = "ModMenu_ProfileHighestRank", UI = AliasMap.Slider, Text = "Highest rank (0=real, 1-8)", MinValue = 0,
-        MaxValue = 8, min = 0, max = 8,
+{ Key = "ModMenu_ProfileHighestRank", UI = AliasMap.Slider, Text = "Highest rank (0=real, 1-10)", MinValue = 0,
+        MaxValue = 10, min = 0, max = 10,
         SliderTextFunc = function(v)
-          local names = { [0] = "Real", [1] = "1 Bronze", [2] = "2 Silver", [3] = "3 Gold", [4] = "4 Platinum", [5] = "5 Diamond", [6] = "6 Crown", [7] = "7 Ace", [8] = "8 Conqueror" }
+          local names = { [0] = "Thật", [1] = "1 Đồng", [2] = "2 Bạc", [3] = "3 Vàng", [4] = "4 Bạch Kim", [5] = "5 Kim Cương", [6] = "6 Cao Thủ", [7] = "7 Quán Quân", [8] = "8 Bậc Thầy SV", [9] = "9 Thống Trị SV", [10] = "10 Chí Tôn" }
           return names[math.floor(tonumber(v) or 0)] or tostring(v)
         end,
         GetFunc = function()
           return tonumber(_G.MWConfig.ProfileHighestRank) or 0
         end, SetFunc = function(_, v)
-          _G.MWConfig.ProfileHighestRank = math.max(0, math.min(8, math.floor(tonumber(v) or 0)))
+          _G.MWConfig.ProfileHighestRank = math.max(0, math.min(10, math.floor(tonumber(v) or 0)))
           if _G.XThrlenProfileCosmetics and _G.XThrlenProfileCosmetics.SyncStatsNow then
             pcall(_G.XThrlenProfileCosmetics.SyncStatsNow, _G.XThrlenProfileCosmetics, true)
           end
           if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
           return true
         end },
-{ Key = "ModMenu_ProfileAceStars", UI = AliasMap.Slider, Text = "Ace / Conqueror stars (0=auto, 1-30)", MinValue = 0,
-        MaxValue = 30, min = 0, max = 30, GetFunc = function()
+{ Key = "ModMenu_ProfileAceStars", UI = AliasMap.Slider, Text = "Ace / Conqueror stars (0=auto, 1-200)", MinValue = 0,
+        MaxValue = 200, min = 0, max = 200, GetFunc = function()
           return tonumber(_G.MWConfig.ProfileAceStars) or 0
         end, SetFunc = function(_, v)
-          _G.MWConfig.ProfileAceStars = math.max(0, math.min(30, math.floor(tonumber(v) or 0)))
+          _G.MWConfig.ProfileAceStars = math.max(0, math.min(200, math.floor(tonumber(v) or 0)))
           if _G.XThrlenProfileCosmetics and _G.XThrlenProfileCosmetics.SyncStatsNow then
             pcall(_G.XThrlenProfileCosmetics.SyncStatsNow, _G.XThrlenProfileCosmetics, true)
           end
@@ -10648,28 +10669,31 @@ end -- ================================================================
           if _G.XThrlenProfileCosmetics and _G.XThrlenProfileCosmetics.SyncStatsNow then
             pcall(_G.XThrlenProfileCosmetics.SyncStatsNow, _G.XThrlenProfileCosmetics, true)
           end
+          if _G._XThrlenRefreshSettingKey then pcall(_G._XThrlenRefreshSettingKey, "NeonAction_profile_playtime") end
           if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
           return true
         end },
 { Key = "ModMenu_ProfileSeasonPoints", UI = AliasMap.Slider, Text = "Season points (0=real, x100)", MinValue = 0,
-        MaxValue = 100, min = 0, max = 100, GetFunc = function()
-          return math.floor((tonumber(_G.MWConfig.ProfileSeasonPoints) or 0) / 100)
+        MaxValue = 200, min = 0, max = 200, GetFunc = function()
+          return math.min(200, math.floor((tonumber(_G.MWConfig.ProfileSeasonPoints) or 0) / 100))
         end, SetFunc = function(_, v)
-          _G.MWConfig.ProfileSeasonPoints = math.max(0, math.min(100, math.floor(tonumber(v) or 0))) * 100
+          _G.MWConfig.ProfileSeasonPoints = math.max(0, math.min(200, math.floor(tonumber(v) or 0))) * 100
           if _G.XThrlenProfileCosmetics and _G.XThrlenProfileCosmetics.SyncStatsNow then
             pcall(_G.XThrlenProfileCosmetics.SyncStatsNow, _G.XThrlenProfileCosmetics, true)
           end
+          if _G._XThrlenRefreshSettingKey then pcall(_G._XThrlenRefreshSettingKey, "NeonAction_profile_season") end
           if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
           return true
         end },
 { Key = "ModMenu_ProfileAchievePoints", UI = AliasMap.Slider, Text = "Achievement points (0=real, x100)", MinValue = 0,
-        MaxValue = 150, min = 0, max = 150, GetFunc = function()
-          return math.floor((tonumber(_G.MWConfig.ProfileAchievePoints) or 0) / 100)
+        MaxValue = 200, min = 0, max = 200, GetFunc = function()
+          return math.min(200, math.floor((tonumber(_G.MWConfig.ProfileAchievePoints) or 0) / 100))
         end, SetFunc = function(_, v)
-          _G.MWConfig.ProfileAchievePoints = math.max(0, math.min(150, math.floor(tonumber(v) or 0))) * 100
+          _G.MWConfig.ProfileAchievePoints = math.max(0, math.min(200, math.floor(tonumber(v) or 0))) * 100
           if _G.XThrlenProfileCosmetics and _G.XThrlenProfileCosmetics.SyncStatsNow then
             pcall(_G.XThrlenProfileCosmetics.SyncStatsNow, _G.XThrlenProfileCosmetics, true)
           end
+          if _G._XThrlenRefreshSettingKey then pcall(_G._XThrlenRefreshSettingKey, "NeonAction_profile_achieve") end
           if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
           return true
         end },
@@ -10735,24 +10759,59 @@ end -- ================================================================
           end
           return true
         end },
-{ Key = "ModMenu_CollectionCustomLevel", UI = AliasMap.Slider, Text = "Collection level (0=max 100)", MinValue = 0,
-        MaxValue = 100, min = 0, max = 100, GetFunc = function()
+{ Key = "ModMenu_CollectionCustomLevel", UI = AliasMap.Slider, Text = "Collection level (0=real, 1-101)", MinValue = 0,
+        MaxValue = 101, min = 0, max = 101,
+        SliderTextFunc = function(v)
+          local lvl = math.floor(tonumber(v) or 0)
+          if lvl <= 0 then return "Thật" end
+          local e = _G.XThrlenNadeemExtras
+          local sc = e and e.ScoreForLevel and e.ScoreForLevel(lvl) or 0
+          return string.format("Lv.%d (%dđ)", lvl, sc)
+        end,
+        GetFunc = function()
           return tonumber(_G.MWConfig.CollectionCustomLevel) or 0
         end, SetFunc = function(_, v)
-          _G.MWConfig.CollectionCustomLevel = math.max(0, math.min(100, math.floor(tonumber(v) or 0)))
-          if _G.XThrlenNadeemExtras and _G.XThrlenNadeemExtras.RefreshCollection then
-            pcall(_G.XThrlenNadeemExtras.RefreshCollection)
+          local lvl = math.max(0, math.min(101, math.floor(tonumber(v) or 0)))
+          _G.MWConfig.CollectionCustomLevel = lvl
+          local e = _G.XThrlenNadeemExtras
+          if lvl > 0 and e and e.ScoreForLevel then
+            local sc = e.ScoreForLevel(lvl)
+            _G.MWConfig.CollectionExactScore = sc
+            _G.MWConfig.CollectionCustomScore = math.min(500, math.floor(sc / 1000))
+          elseif lvl == 0 then
+            _G.MWConfig.CollectionExactScore = 0
+            _G.MWConfig.CollectionCustomScore = 0
           end
+          if e and e.RefreshCollection then pcall(e.RefreshCollection) end
+          if _G._XThrlenRefreshSettingKey then
+            pcall(_G._XThrlenRefreshSettingKey, "ModMenu_CollectionCustomScore")
+            pcall(_G._XThrlenRefreshSettingKey, "NeonAction_collection_score_input")
+          end
+          if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
           return true
         end },
 { Key = "ModMenu_CollectionCustomScore", UI = AliasMap.Slider, Text = "Collection points x1000 (0=auto)", MinValue = 0,
         MaxValue = 500, min = 0, max = 500, GetFunc = function()
+          local exact = tonumber(_G.MWConfig.CollectionExactScore) or 0
+          if exact > 0 then return math.min(500, math.floor(exact / 1000)) end
           return tonumber(_G.MWConfig.CollectionCustomScore) or 0
         end, SetFunc = function(_, v)
-          _G.MWConfig.CollectionCustomScore = math.max(0, math.min(500, math.floor(tonumber(v) or 0)))
-          if _G.XThrlenNadeemExtras and _G.XThrlenNadeemExtras.RefreshCollection then
-            pcall(_G.XThrlenNadeemExtras.RefreshCollection)
+          local k = math.max(0, math.min(500, math.floor(tonumber(v) or 0)))
+          local sc = k * 1000
+          _G.MWConfig.CollectionCustomScore = k
+          _G.MWConfig.CollectionExactScore = sc
+          local e = _G.XThrlenNadeemExtras
+          if sc > 0 and e and e.LevelForScore then
+            _G.MWConfig.CollectionCustomLevel = e.LevelForScore(sc)
+          elseif sc == 0 then
+            _G.MWConfig.CollectionCustomLevel = 0
           end
+          if e and e.RefreshCollection then pcall(e.RefreshCollection) end
+          if _G._XThrlenRefreshSettingKey then
+            pcall(_G._XThrlenRefreshSettingKey, "ModMenu_CollectionCustomLevel")
+            pcall(_G._XThrlenRefreshSettingKey, "NeonAction_collection_score_input")
+          end
+          if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
           return true
         end },
 { Key = "ModMenu_ModEmote", UI = AliasMap.Switcher, Text = 999158, GetFunc = function()
@@ -11213,6 +11272,42 @@ end -- ================================================================
           end;
           return _G.XThrlenFakeDisplayUID.SetEnabled(value)
         end },
+{
+          Key = "ModMenu_BottomCornerMode",
+          UI = AliasMap.Switcher,
+          Text = "Bottom-left screen text",
+          SwitcherValue = { 0, 1, 2 },
+          SwitcherText = { "Mặc định game", "Chữ tùy chỉnh", "Ẩn góc trái" },
+          GetFunc = function()
+            return tonumber(_G.MWConfig.BottomCornerMode) or 0
+          end,
+          SetFunc = function(_, v)
+            _G.MWConfig.BottomCornerMode = math.max(0, math.min(2, math.floor(tonumber(v) or 0)))
+            if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Apply then
+              pcall(_G.XThrlenCornerWatermark.Apply, true)
+            end
+            if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
+            return true
+          end
+        },
+{
+          Key = "ModMenu_BottomCornerColor",
+          UI = AliasMap.Switcher,
+          Text = "Bottom-left text color",
+          SwitcherValue = { 1, 2, 3, 4, 5, 6 },
+          SwitcherText = { "Trắng", "Vàng kim", "Xanh lá", "Cyan", "Đỏ", "Hồng" },
+          GetFunc = function()
+            return tonumber(_G.MWConfig.BottomCornerColor) or 2
+          end,
+          SetFunc = function(_, v)
+            _G.MWConfig.BottomCornerColor = math.max(1, math.min(6, math.floor(tonumber(v) or 2)))
+            if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Apply then
+              pcall(_G.XThrlenCornerWatermark.Apply, true)
+            end
+            if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
+            return true
+          end
+        },
 { Key = "ModMenu_FakeDisplayName", UI = AliasMap.Switcher, Text = "Fake Display Name", GetFunc = function()
           return _G.MWConfig.FakeDisplayName == true
         end, SetFunc = function(context, value)
@@ -17925,6 +18020,9 @@ end -- ================================================================
         H.logoParent = nil;
         H.logoLocal = nil;
         H.hidden = false
+      end
+      if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Reset then
+        _G.XThrlenCornerWatermark.Reset()
       end
     end)
     pcall(function()
@@ -24848,21 +24946,37 @@ end -- ================================================================
     walk(top, 0)
     return (H.badge or H.logo) and true or false
   end
-  function _G.HideWatermark.Hide(w)
+  function _G.HideWatermark.SetHidden(w, hide)
     if not (w and slua.isValid(w)) then
       return
     end
-    pcall(function()
-      w:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed)
-    end)
-    pcall(function()
-      w:SetRenderOpacity(0.0)
-    end)
+    local H = _G.HideWatermark
+    H.Orig = H.Orig or setmetatable({}, { __mode = 'k' })
+    if not H.Orig[w] then
+      local vis, opa
+      pcall(function() vis = w.Visibility or (w.GetVisibility and w:GetVisibility()) end)
+      pcall(function() opa = w.RenderOpacity or (w.GetRenderOpacity and w:GetRenderOpacity()) end)
+      H.Orig[w] = { vis = vis or UEnums.ESlateVisibility.SelfHitTestInvisible, opa = tonumber(opa) or 1.0 }
+    end
+    if hide then
+      pcall(function() w:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed) end)
+      pcall(function() w:SetRenderOpacity(0.0) end)
+    else
+      local orig = H.Orig[w]
+      pcall(function() w:SetWidgetVisibility(orig.vis or UEnums.ESlateVisibility.SelfHitTestInvisible) end)
+      pcall(function() w:SetRenderOpacity(orig.opa or 1.0) end)
+    end
+  end
+  function _G.HideWatermark.Hide(w)
+    _G.HideWatermark.SetHidden(w, true)
   end
   function _G.HideWatermark.Tick(pc)
     local H = _G.HideWatermark
+    local mode = tonumber((_G.MWConfig or {}).BottomCornerMode) or 0
+    local wantHide = (mode == 1 or mode == 2)
     local now = _G.RealNow()
-    if now - (H.tBid or 0) >= 1.0 then
+    if H.LastMode ~= mode or now - (H.tBid or 0) >= 1.0 then
+      H.LastMode = mode
       H.tBid = now
       local roots = {} pcall(function()
         local T = require("GameLua.Mod.BaseMod.Common.UI.InGameUITools");
@@ -24878,16 +24992,14 @@ end -- ================================================================
         if Valid(ui) then
           for _, w in ipairs( { ui.TextBlock_BID, ui.TextBlock_Hour }) do
             if Valid(w) then
-              pcall(function()
-                w:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed)
-              end)
+              H.SetHidden(w, wantHide)
             end
           end
         end
       end
+      H.hidden = nil
     end
     if not H.canvas then
-      local now = _G.RealNow()
       if now - (H.t or 0) < 2.0 then
         return
       end
@@ -24896,7 +25008,7 @@ end -- ================================================================
     if not H.Find(pc) then
       return
     end
-    if not H.hidden then
+    if H.hidden ~= wantHide then
       H.logoLocal = nil pcall(function()
         local SBL = import("SlateBlueprintLibrary")
         local pg = H.logoParent and slua.isValid(H.logoParent) and H.logoParent:GetCachedGeometry()
@@ -24913,9 +25025,168 @@ end -- ================================================================
         local l1 = SBL.AbsoluteToLocal(pg, FVector2D(a0.X + sz.X, a0.Y + sz.Y))
         H.logoLocal = { l0.X, l0.Y, l1.X, l1.Y }
       end)
-      H.Hide(H.badge)
-      H.Hide(H.logo)
-      H.hidden = true
+      H.SetHidden(H.badge, wantHide)
+      H.SetHidden(H.logo, wantHide)
+      H.hidden = wantHide
+    end
+  end
+  _G.XThrlenCornerWatermark = _G.XThrlenCornerWatermark or {}
+  do
+    local W = _G.XThrlenCornerWatermark
+    W.Colors = {
+      { 1.00, 1.00, 1.00, 0.96 }, -- 1: White
+      { 1.00, 0.82, 0.22, 0.96 }, -- 2: Gold
+      { 0.25, 0.95, 0.45, 0.96 }, -- 3: Green
+      { 0.22, 0.90, 1.00, 0.96 }, -- 4: Cyan
+      { 1.00, 0.28, 0.28, 0.96 }, -- 5: Red
+      { 1.00, 0.45, 0.82, 0.96 }, -- 6: Pink
+    }
+    local function getColorRGBA(idx)
+      local c = W.Colors[math.max(1, math.min( # W.Colors, math.floor(tonumber(idx) or 2)))] or W.Colors[2]
+      return c[1], c[2], c[3], c[4]
+    end
+    local function setWidgetColor(tb, r, g, b, a)
+      if not (tb and slua.isValid(tb)) then return end
+      local lc = FLinearColor(r, g, b, a)
+      pcall(function()
+        local FSlateColor = import("SlateColor") or import("/Script/SlateCore.SlateColor")
+        if FSlateColor then
+          local sc = FSlateColor(lc)
+          pcall(function() sc.SpecifiedColor = lc; sc.ColorUseRule = 0 end)
+          tb:SetColorAndOpacity(sc)
+        else
+          tb:SetColorAndOpacity(lc)
+        end
+      end)
+    end
+    function W.GetText()
+      local raw = _G.MWState and _G.MWState.CustomTextData and _G.MWState.CustomTextData.BottomCornerText
+      if type(raw) == "string" then
+        raw = raw:match("^%s*(.-)%s*$")
+      else
+        raw = ""
+      end
+      return (raw ~= "") and raw or "SRC HUB"
+    end
+    function W.SetText(txt)
+      local cleaned = tostring(txt or ""):gsub("[\r\n]+", " "):match("^%s*(.-)%s*$") or ""
+      if # cleaned > 64 then cleaned = cleaned:sub(1, 64) end
+      _G.MWState = _G.MWState or {}
+      _G.MWState.CustomTextData = _G.MWState.CustomTextData or {}
+      _G.MWState.CustomTextData.BottomCornerText = cleaned
+      if cleaned ~= "" and (tonumber((_G.MWConfig or {}).BottomCornerMode) or 0) == 0 then
+        _G.MWConfig.BottomCornerMode = 1
+      end
+      W.Apply(true)
+      if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
+      return true
+    end
+    function W.HideOverlay()
+      for _, key in ipairs({ "txt", "shadow" }) do
+        local w = W[key]
+        if w and slua.isValid(w) then
+          pcall(function() w:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed) end)
+        end
+      end
+      W.Visible = false
+    end
+    function W.Reset()
+      for _, key in ipairs({ "txt", "shadow" }) do
+        local w = W[key]
+        if w then
+          if PlayerMapMarker and PlayerMapMarker._ProtectedWidgetStrs then
+            PlayerMapMarker._ProtectedWidgetStrs[tostring(w)] = nil
+          end
+          pcall(function() w:RemoveFromParent() end)
+        end
+      end
+      W.txt, W.shadow, W.txtSlot, W.shadowSlot, W.Canvas = nil, nil, nil, nil, nil
+      W.LastText, W.LastColor, W.LastScale, W.LastW, W.LastH, W.Visible = nil, nil, nil, nil, nil, nil
+    end
+    function W.Apply(force)
+      if force then
+        W.LastText, W.LastColor, W.Visible = nil, nil, nil
+        if _G.HideWatermark then
+          _G.HideWatermark.tBid = 0
+          _G.HideWatermark.hidden = nil
+        end
+      end
+      local pc = _G.XThrlenLastPC
+      if not pc and slua_GameFrontendHUD and slua_GameFrontendHUD.GetPlayerController then
+        pcall(function() pc = slua_GameFrontendHUD:GetPlayerController() end)
+      end
+      if pc then
+        pcall(W.Tick, pc)
+        pcall(_G.HideWatermark.Tick, pc)
+      elseif (tonumber((_G.MWConfig or {}).BottomCornerMode) or 0) ~= 1 then
+        W.HideOverlay()
+      end
+    end
+    function W.Tick(pc)
+      local cfg = _G.MWConfig or {}
+      local mode = tonumber(cfg.BottomCornerMode) or 0
+      if mode ~= 1 then
+        if W.Visible ~= false then W.HideOverlay() end
+        return
+      end
+      if not (PlayerMapMarker and PlayerMapMarker.InitESPCanvas and PlayerMapMarker.InitESPCanvas()) then
+        return
+      end
+      local canvas = PlayerMapMarker.ESPCanvas
+      if not canvas or not Game:IsValid(canvas) then
+        return
+      end
+      if W.Canvas ~= canvas or not (_G.MWWidgetLive and _G.MWWidgetLive(W.txt)) then
+        W.Reset()
+        local function mkCornerText(z, r, g, b, a)
+          local t, slot
+          pcall(function() t = CGame:NewObjectFromPath("/Script/UMG.TextBlock", canvas) end)
+          if not (t and slua.isValid(t)) then return nil, nil end
+          pcall(function() slot = canvas:AddChildToCanvas(t) end)
+          if not slot then pcall(function() t:RemoveFromParent() end); return nil, nil end
+          pcall(function() slot:SetAutoSize(true) end)
+          pcall(function() slot:SetAlignment(FVector2D(0, 1)) end)
+          pcall(function() slot:SetZOrder(z) end)
+          pcall(function() t:SetRenderTransformPivot(FVector2D(0, 1)) end)
+          setWidgetColor(t, r, g, b, a)
+          pcall(function() t:SetWidgetVisibility(UEnums.ESlateVisibility.HitTestInvisible) end)
+          PlayerMapMarker._ProtectedWidgetStrs = PlayerMapMarker._ProtectedWidgetStrs or {}
+          PlayerMapMarker._ProtectedWidgetStrs[tostring(t)] = true
+          return t, slot
+        end
+        W.shadow, W.shadowSlot = mkCornerText(2, 0.0, 0.0, 0.0, 0.72)
+        W.txt, W.txtSlot = mkCornerText(3, getColorRGBA(cfg.BottomCornerColor))
+        if not W.txt then W.Reset(); return end
+        W.Canvas = canvas
+        W.Visible = nil
+      end
+      local vpW, vpH = PlayerMapMarker.GetDynamicViewportSize(pc)
+      local scale = math.max(0.5, math.min(vpW / 1920, vpH / 1080))
+      local sc = 0.62 * scale
+      if W.LastW ~= vpW or W.LastH ~= vpH or W.LastScale ~= sc then
+        W.LastW, W.LastH, W.LastScale = vpW, vpH, sc
+        local x, y = 20 * scale, vpH - 16 * scale
+        if W.shadowSlot then pcall(function() W.shadowSlot:SetPosition(FVector2D(x + 1.5 * scale, y + 1.5 * scale)) end) end
+        if W.txtSlot then pcall(function() W.txtSlot:SetPosition(FVector2D(x, y)) end) end
+        if W.shadow then pcall(function() W.shadow:SetRenderScale(FVector2D(sc, sc)) end) end
+        if W.txt then pcall(function() W.txt:SetRenderScale(FVector2D(sc, sc)) end) end
+      end
+      local text = W.GetText()
+      if W.LastText ~= text then
+        W.LastText = text
+        if W.shadow then pcall(function() W.shadow:SetText(text) end) end
+        if W.txt then pcall(function() W.txt:SetText(text) end) end
+      end
+      local colorIdx = math.max(1, math.min(6, math.floor(tonumber(cfg.BottomCornerColor) or 2)))
+      if W.LastColor ~= colorIdx then
+        W.LastColor = colorIdx
+        setWidgetColor(W.txt, getColorRGBA(colorIdx))
+      end
+      if W.Visible ~= true then
+        W.Visible = true
+        if W.shadow then pcall(function() W.shadow:SetWidgetVisibility(UEnums.ESlateVisibility.HitTestInvisible) end) end
+        if W.txt then pcall(function() W.txt:SetWidgetVisibility(UEnums.ESlateVisibility.HitTestInvisible) end) end
+      end
     end
   end
   _G.FpsButton = { open = false, t = 0, pill = nil, btn = nil, btnSlot = nil, txt = nil, outs = nil,
@@ -26055,17 +26326,20 @@ end -- ================================================================
           en = "Personal profile",
           master = "ModMenu_ProfileCustomization",
           keys = { "ModMenu_ProfileCustomization", "ModMenu_ProfileAccountLevel", "ModMenu_ProfileCurrentRank",
-          "ModMenu_ProfileHighestRank", "ModMenu_ProfileAceStars", "ModMenu_ProfilePlayMonths", "ModMenu_ProfileSeasonPoints",
-          "ModMenu_ProfileAchievePoints", "ModMenu_FakeDisplayName", "_btn:custom_name|Custom Name Input",
-          "_btn:cycle_name|Change Display Name", "ModMenu_FakeDisplayUID", "_btn:cycle_uid|Change Display UID",
-          "ModMenu_DedektifBroadcast", "_btn:dedektif_broadcast|Investigator Broadcast" }
+          "ModMenu_ProfileHighestRank", "ModMenu_ProfileAceStars", "ModMenu_ProfilePlayMonths",
+          "_btn:profile_playtime|Play Time Input", "ModMenu_ProfileSeasonPoints",
+          "_btn:profile_season|Season Points Input", "ModMenu_ProfileAchievePoints",
+          "_btn:profile_achieve|Achievement Points Input", "ModMenu_FakeDisplayName", "_btn:custom_name|Custom Name Input",
+          "_btn:cycle_name|Change Display Name", "ModMenu_FakeDisplayUID", "_btn:custom_uid|Custom UID Input",
+          "_btn:cycle_uid|Change Display UID", "ModMenu_DedektifBroadcast", "_btn:dedektif_broadcast|Investigator Broadcast" }
         },
 {
           vn = "Collection Hall",
           en = "Collection Hall",
           master = "ModMenu_CollectionHallUnlock",
           keys = { "ModMenu_CollectionHallUnlock", "ModMenu_SpecialGarageEdit", "ModMenu_NadeemCollection",
-          "ModMenu_CollectionCustomLevel", "ModMenu_CollectionCustomScore", "_btn:collection|Open Collection Hall" }
+          "ModMenu_CollectionCustomLevel", "ModMenu_CollectionCustomScore", "_btn:collection_score_input|Collection Points Input",
+          "_btn:collection|Open Collection Hall" }
         },
       }
     },
@@ -26084,9 +26358,10 @@ end -- ================================================================
 {
           vn = "Settings",
           en = "Settings",
-          keys = { "ModMenu_MenuMode", "ModMenu_MenuLanguage", "ModMenu_FakeDisplayName", "_btn:custom_name|Custom Name Input",
-          "_btn:cycle_name|Change Display Name", "ModMenu_FakeDisplayUID", "_btn:cycle_uid|Change Display UID",
-          "ModMenu_DedektifBroadcast", "_btn:dedektif_broadcast|Investigator Broadcast",
+          keys = { "ModMenu_MenuMode", "ModMenu_MenuLanguage", "ModMenu_BottomCornerMode", "ModMenu_BottomCornerColor",
+          "_btn:bottom_corner_text|Bottom-Left Text Input", "ModMenu_FakeDisplayName", "_btn:custom_name|Custom Name Input",
+          "_btn:cycle_name|Change Display Name", "ModMenu_FakeDisplayUID", "_btn:custom_uid|Custom UID Input",
+          "_btn:cycle_uid|Change Display UID", "ModMenu_DedektifBroadcast", "_btn:dedektif_broadcast|Investigator Broadcast",
           "ModMenu_AutoFeedback", "_btn:feedback_status|TRẠNG THÁI FEEDBACK", "_title:Device Info", "_info:device",
           "_btn:reset|Reset Settings" }
         },
@@ -27151,23 +27426,8 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
         LM.Rect(x, y, 240, 38, LM.C.navOn, 4, LM.content)
         LM.Text(label or key:sub(6), x + 120, y + 19, 17, LM.C.cyan, 0.5, 0.5, 6, LM.content)
         LM.Button(x, y, 240, 38, 10, LM.content, function()
-          if id == 'unlock_vip' then
-            _G.XThrlenTrialAccess.OpenUnlock()
-          elseif id == 'feedback_status' and _G.XThrlenAutoFeedback then
-            _G.XThrlenAutoFeedback.ShowStatus()
-          elseif id == 'reset' and _G.MWResetSettings then
-            _G.MWResetSettings();
-            LM.BuildContent()
-          elseif id == 'collection' then
-            LM.OpenCollection()
-          elseif id == 'custom_name' and _G.XThrlenFakeDisplayName and _G.XThrlenFakeDisplayName.PromptCustomName then
-            _G.XThrlenFakeDisplayName.PromptCustomName()
-          elseif id == 'cycle_name' and _G.XThrlenFakeDisplayName and _G.XThrlenFakeDisplayName.Cycle then
-            _G.XThrlenFakeDisplayName.Cycle()
-          elseif id == 'cycle_uid' and _G.XThrlenFakeDisplayUID and _G.XThrlenFakeDisplayUID.Cycle then
-            _G.XThrlenFakeDisplayUID.Cycle()
-          elseif id == 'dedektif_broadcast' and _G.BeysaShowHawkEyeBroadcast then
-            pcall(_G.BeysaShowHawkEyeBroadcast, true)
+          if _G._XThrlenHandleActionButton then
+            _G._XThrlenHandleActionButton(id, false, LM.BuildContent)
           end
         end)
       elseif row then
@@ -27663,10 +27923,11 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
 {
 ["noHeading"] = true,
 ["keys"] = { "ModMenu_FakeHWID", "ModMenu_FakeUID", "ModMenu_LowSpec", "ModMenu_MenuLanguage", "ModMenu_MenuMode",
+            "ModMenu_BottomCornerMode", "ModMenu_BottomCornerColor", "_btn:bottom_corner_text|Bottom-Left Text Input",
             "ModMenu_PlayerNativeMarkers", "ModMenu_FakeDisplayName", "_btn:custom_name|Custom Name Input",
-            "_btn:cycle_name|Change Display Name", "ModMenu_FakeDisplayUID", "_btn:cycle_uid|Change Display UID",
-            "ModMenu_DedektifBroadcast", "_btn:dedektif_broadcast|Investigator Broadcast", "ModMenu_AutoFeedback",
-            "_btn:feedback_status|TRẠNG THÁI FEEDBACK" },
+            "_btn:cycle_name|Change Display Name", "ModMenu_FakeDisplayUID", "_btn:custom_uid|Custom UID Input",
+            "_btn:cycle_uid|Change Display UID", "ModMenu_DedektifBroadcast", "_btn:dedektif_broadcast|Investigator Broadcast",
+            "ModMenu_AutoFeedback", "_btn:feedback_status|TRẠNG THÁI FEEDBACK" },
 ["parents"] = { ["ModMenu_BulletTrackShowIcon"] = "ModMenu_BulletTrackIcon", ["ModMenu_MagicHead"] = "ModMenu_BulletTrackIcon",
             ["ModMenu_MagicBody"] = "ModMenu_BulletTrackIcon", ["ModMenu_MagicLegs"] = "ModMenu_BulletTrackIcon",
             ["ModMenu_AutoTapInterval"] = "ModMenu_GodMode", ["ModMenu_V33_SG_OnlyFire"] = "ModMenu_V33_SG_Enable",
@@ -28085,14 +28346,16 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
       ModMenu_MoveTrailType = { 'Move Trail Style', 'Kiểu Vệt Di Chuyển', '移动拖尾样式' },
       ModMenu_DedektifBroadcast = { 'Auto Investigator Broadcast', 'Tự Động Thông Báo Thanh Tra', '自动巡查员播报' },
       ModMenu_ProfileAccountLevel = { 'Account level (0=real, 1-100)', 'Cấp tài khoản (0=thật, 1–100)', '账号等级 (0=真实, 1–100)' },
-      ModMenu_ProfileCurrentRank = { 'Current rank (0=real, 1-8)', 'Mức Rank hiện tại (0=thật, 1–8)', '当前段位 (0=真实, 1–8)' },
-      ModMenu_ProfileHighestRank = { 'Highest rank (0=real, 1-8)', 'Rank cao nhất (0=thật, 1–8)', '历史最高段位 (0=真实, 1–8)' },
-      ModMenu_ProfileAceStars = { 'Ace / Conqueror stars (0=auto, 1-30)', 'Số sao Chí Tôn (0=tự động, 1–30)', '王牌印记星数 (0=自动, 1–30)' },
+      ModMenu_ProfileCurrentRank = { 'Current rank (0=real, 1-10)', 'Mức Rank hiện tại (0=thật, 1–10)', '当前段位 (0=真实, 1–10)' },
+      ModMenu_ProfileHighestRank = { 'Highest rank (0=real, 1-10)', 'Rank cao nhất (0=thật, 1–10)', '历史最高段位 (0=真实, 1–10)' },
+      ModMenu_ProfileAceStars = { 'Ace / Conqueror stars (0=auto, 1-200)', 'Số sao Chí Tôn (0=tự động, 1–200)', '王牌印记星数 (0=自动, 1–200)' },
       ModMenu_ProfilePlayMonths = { 'Play time months (0=real, 1-120)', 'Thời gian chơi (tháng, 0=thật)', '游戏时长月数 (0=真实, 1–120)' },
       ModMenu_ProfileSeasonPoints = { 'Season points (0=real, x100)', 'Điểm mùa giải (0=thật, x100)', '赛季积分 (0=真实, x100)' },
       ModMenu_ProfileAchievePoints = { 'Achievement points (0=real, x100)', 'Điểm thành tích (0=thật, x100)', '成就点数 (0=真实, x100)' },
-      ModMenu_CollectionCustomLevel = { 'Collection level (0=max 100)', 'Cấp Bộ Sưu Tập (0=tối đa 100)', '收藏等级 (0=满级100)' },
+      ModMenu_CollectionCustomLevel = { 'Collection level (0=real, 1-101)', 'Cấp Bộ Sưu Tập (0=thật, 1–101)', '收藏等级 (0=真实, 1–101)' },
       ModMenu_CollectionCustomScore = { 'Collection points x1000 (0=auto)', 'Điểm Bộ Sưu Tập x1000 (0=tự động)', '收藏积分 x1000 (0=自动)' },
+      ModMenu_BottomCornerMode = { 'Bottom-left screen text', 'Chữ góc dưới trái', '左下角文字' },
+      ModMenu_BottomCornerColor = { 'Bottom-left text color', 'Màu chữ góc dưới trái', '左下角文字颜色' },
     }
     for key, names in pairs(labels) do
       NM.SettingNames[key] = names
@@ -28107,6 +28370,11 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
     LM.Translations['Custom UID Input'] = { 'Nhập UID Tùy Chỉnh', '自定义UID输入' }
     LM.Translations['Change Display UID'] = { 'Đổi UID Hiển Thị', '切换显示UID' }
     LM.Translations['Investigator Broadcast'] = { 'Thông Báo Thanh Tra', '巡查员播报' }
+    LM.Translations['Play Time Input'] = { 'Nhập Tháng Chơi (0-120)', '输入游戏月数' }
+    LM.Translations['Season Points Input'] = { 'Nhập Điểm Mùa Giải (0-20000)', '输入赛季积分' }
+    LM.Translations['Achievement Points Input'] = { 'Nhập Điểm Thành Tích (0-20000)', '输入成就点数' }
+    LM.Translations['Collection Points Input'] = { 'Nhập Điểm Bộ Sưu Tập', '输入收藏积分' }
+    LM.Translations['Bottom-Left Text Input'] = { 'Nhập Chữ Góc Dưới Trái', '输入左下角文字' }
   end
   for _, group in ipairs(NM.SettingLayout or {}) do
     if group.key == 'Cat_Skin' and group.tabs and group.tabs[1] then
@@ -28119,9 +28387,11 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
       'ModMenu_MoveTrail', 'ModMenu_MoveTrailType',
       'ModMenu_UnlockAllXSuitFeatures', 'ModMenu_UnlockAllPets', 'ModMenu_NadeemPet',
       'ModMenu_ProfileAccountLevel', 'ModMenu_ProfileCurrentRank', 'ModMenu_ProfileHighestRank', 'ModMenu_ProfileAceStars',
-      'ModMenu_ProfilePlayMonths', 'ModMenu_ProfileSeasonPoints', 'ModMenu_ProfileAchievePoints',
+      'ModMenu_ProfilePlayMonths', '_btn:profile_playtime|Play Time Input',
+      'ModMenu_ProfileSeasonPoints', '_btn:profile_season|Season Points Input',
+      'ModMenu_ProfileAchievePoints', '_btn:profile_achieve|Achievement Points Input',
       'ModMenu_DedektifBroadcast', '_btn:dedektif_broadcast|Investigator Broadcast',
-      'ModMenu_CollectionCustomLevel', 'ModMenu_CollectionCustomScore',
+      'ModMenu_CollectionCustomLevel', 'ModMenu_CollectionCustomScore', '_btn:collection_score_input|Collection Points Input',
       'ModMenu_NadeemVehicleVoice', 'ModMenu_NadeemCollection', 'ModMenu_NadeemDrawPersist' }) do
         if not seen[key] then
           keys[ # keys + 1] = key;
@@ -28248,6 +28518,7 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
             en = 'Settings',
             deviceRight = true,
             keys = { 'ModMenu_FakeHWID', 'ModMenu_FakeUID', 'ModMenu_LowSpec', 'ModMenu_MenuMode', 'ModMenu_MenuLanguage',
+            'ModMenu_BottomCornerMode', 'ModMenu_BottomCornerColor', '_btn:bottom_corner_text|Bottom-Left Text Input',
             'ModMenu_PlayerNativeMarkers', 'ModMenu_FakeDisplayName', '_btn:custom_name|Custom Name Input',
             '_btn:cycle_name|Change Display Name', 'ModMenu_FakeDisplayUID', '_btn:custom_uid|Custom UID Input', '_btn:cycle_uid|Change Display UID',
             'ModMenu_DedektifBroadcast', '_btn:dedektif_broadcast|Investigator Broadcast', 'ModMenu_AutoFeedback',
@@ -28389,6 +28660,115 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
       end
       return pages
     end
+    local profilePromptSpecs = {
+      profile_playtime = {
+        title = "NHẬP SỐ THÁNG CHƠI (0-120)",
+        field = "ProfilePlayMonths",
+        max = 120,
+        refresh = { "ModMenu_ProfilePlayMonths", "NeonAction_profile_playtime" },
+      },
+      profile_season = {
+        title = "NHẬP ĐIỂM MÙA GIẢI (0-50000)",
+        field = "ProfileSeasonPoints",
+        max = 50000,
+        refresh = { "ModMenu_ProfileSeasonPoints", "NeonAction_profile_season" },
+      },
+      profile_achieve = {
+        title = "NHẬP ĐIỂM THÀNH TÍCH (0-20000)",
+        field = "ProfileAchievePoints",
+        max = 20000,
+        refresh = { "ModMenu_ProfileAchievePoints", "NeonAction_profile_achieve" },
+      },
+    }
+    function _G._XThrlenHandleActionButton(id, isNM, onAfter)
+      local function notifyAfter()
+        if type(onAfter) == 'function' then
+          pcall(onAfter)
+        end
+      end
+      if id == 'unlock_vip' then
+        if _G.XThrlenTrialAccess and _G.XThrlenTrialAccess.OpenUnlock then
+          _G.XThrlenTrialAccess.OpenUnlock()
+        end
+      elseif id == 'feedback_status' and _G.XThrlenAutoFeedback then
+        _G.XThrlenAutoFeedback.ShowStatus()
+      elseif id == 'reset' and _G.MWResetSettings then
+        _G.MWResetSettings()
+        if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Apply then
+          pcall(_G.XThrlenCornerWatermark.Apply, true)
+        end
+        local nm = NM or _G.XThrlenNeonMenus
+        if isNM and nm and nm.Changed then
+          pcall(nm.Changed)
+        end
+        notifyAfter()
+      elseif id == 'collection' then
+        local lm = LM or _G.MWMenu
+        if lm and lm.OpenCollection then
+          lm.OpenCollection()
+        end
+      elseif id == 'custom_name' and _G.XThrlenFakeDisplayName and _G.XThrlenFakeDisplayName.PromptCustomName then
+        _G.XThrlenFakeDisplayName.PromptCustomName()
+      elseif id == 'cycle_name' and _G.XThrlenFakeDisplayName and _G.XThrlenFakeDisplayName.Cycle then
+        _G.XThrlenFakeDisplayName.Cycle()
+        notifyAfter()
+      elseif id == 'custom_uid' and _G.XThrlenFakeDisplayUID and _G.XThrlenFakeDisplayUID.PromptCustomUID then
+        _G.XThrlenFakeDisplayUID.PromptCustomUID()
+      elseif id == 'cycle_uid' and _G.XThrlenFakeDisplayUID and _G.XThrlenFakeDisplayUID.Cycle then
+        _G.XThrlenFakeDisplayUID.Cycle()
+        notifyAfter()
+      elseif id == 'dedektif_broadcast' and _G.BeysaShowHawkEyeBroadcast then
+        pcall(_G.BeysaShowHawkEyeBroadcast, true)
+      elseif profilePromptSpecs[id] and _G._XThrlenPromptNumberPopup then
+        local spec = profilePromptSpecs[id]
+        local cur = math.floor(tonumber((_G.MWConfig or {})[spec.field]) or 0)
+        _G._XThrlenPromptNumberPopup(spec.title, cur, 0, spec.max, spec.refresh, function(num)
+          _G.MWConfig = _G.MWConfig or {}
+          _G.MWConfig[spec.field] = num
+          if _G.XThrlenProfileCosmetics and _G.XThrlenProfileCosmetics.SyncStatsNow then
+            pcall(_G.XThrlenProfileCosmetics.SyncStatsNow, _G.XThrlenProfileCosmetics, true)
+          end
+          notifyAfter()
+        end)
+      elseif id == 'collection_score_input' and _G._XThrlenPromptNumberPopup then
+        local cfg = _G.MWConfig or {}
+        local exact = math.floor(tonumber(cfg.CollectionExactScore) or 0)
+        local cur = (exact > 0) and exact or (math.floor(tonumber(cfg.CollectionCustomScore) or 0) * 1000)
+        _G._XThrlenPromptNumberPopup("NHẬP ĐIỂM BỘ SƯU TẬP (0-500000)", cur, 0, 500000, {
+          "ModMenu_CollectionCustomScore", "ModMenu_CollectionCustomLevel", "NeonAction_collection_score_input"
+        }, function(num)
+          _G.MWConfig = _G.MWConfig or {}
+          _G.MWConfig.CollectionExactScore = num
+          _G.MWConfig.CollectionCustomScore = math.min(500, math.floor(num / 1000))
+          local e = _G.XThrlenNadeemExtras
+          if num > 0 and e and e.LevelForScore then
+            _G.MWConfig.CollectionCustomLevel = e.LevelForScore(num)
+          elseif num == 0 then
+            _G.MWConfig.CollectionCustomLevel = 0
+          end
+          if e and e.RefreshCollection then
+            pcall(e.RefreshCollection)
+          end
+          notifyAfter()
+        end)
+      elseif id == 'bottom_corner_text' and _G._XThrlenShowNativeSettingTextPopup then
+        local cur = (_G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.GetText and _G.XThrlenCornerWatermark.GetText()) or ''
+        _G._XThrlenShowNativeSettingTextPopup({
+          title = "NHẬP CHỮ GÓC DƯỚI TRÁI",
+          value = cur,
+          refreshKeys = { "NeonAction_bottom_corner_text", "ModMenu_BottomCornerMode" },
+          onConfirm = function(txt)
+            if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.SetText then
+              _G.XThrlenCornerWatermark.SetText(txt)
+            end
+            if _G.XThrlenScheduleSave then
+              pcall(_G.XThrlenScheduleSave, 'setting')
+            end
+            notifyAfter()
+          end,
+        })
+      end
+    end
     function LM.BuildContent()
       LM.CloseDrop();
       LM.Clear(LM.content);
@@ -28413,15 +28793,10 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
         elseif key:sub(1, 5) == '_btn:' then
           local id, label = key:sub(6):match('^(.-)|(.*)$')
           LM.Rect(x, y, cw, 38, LM.C.navOn, 4, LM.content)
-          LM.Text(label or id, x + cw * .5, y + 19, 17, LM.C.cyan, 0.5, 0.5, 6, LM.content)
+          LM.Text(LM.Translate(label or id), x + cw * .5, y + 19, 17, LM.C.cyan, 0.5, 0.5, 6, LM.content)
           LM.Button(x, y, cw, 38, 10, LM.content, function()
-            if id == 'unlock_vip' then
-              _G.XThrlenTrialAccess.OpenUnlock()
-            elseif id == 'feedback_status' and _G.XThrlenAutoFeedback then
-              _G.XThrlenAutoFeedback.ShowStatus()
-            elseif id == 'reset' and _G.MWResetSettings then
-              _G.MWResetSettings();
-              LM.BuildContent()
+            if _G._XThrlenHandleActionButton then
+              _G._XThrlenHandleActionButton(id, false, LM.BuildContent)
             end
           end)
         elseif row then
@@ -29030,31 +29405,46 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
                   local N = _G.XThrlenFakeDisplayName
                   return (N and N.Alias and N.Alias ~= '') and tostring(N.Alias) or 'Phát ngay'
                 end
+              elseif id == 'profile_playtime' then
+                return function()
+                  local n = math.floor(tonumber((_G.MWConfig or {}).ProfilePlayMonths) or 0)
+                  return (n > 0) and (tostring(n) .. ' tháng') or 'Thật'
+                end
+              elseif id == 'profile_season' then
+                return function()
+                  local n = math.floor(tonumber((_G.MWConfig or {}).ProfileSeasonPoints) or 0)
+                  return (n > 0) and tostring(n) or 'Thật'
+                end
+              elseif id == 'profile_achieve' then
+                return function()
+                  local n = math.floor(tonumber((_G.MWConfig or {}).ProfileAchievePoints) or 0)
+                  return (n > 0) and tostring(n) or 'Thật'
+                end
+              elseif id == 'collection_score_input' then
+                return function()
+                  local cfg = _G.MWConfig or {}
+                  local exact = math.floor(tonumber(cfg.CollectionExactScore) or 0)
+                  local k = math.floor(tonumber(cfg.CollectionCustomScore) or 0)
+                  local sc = (exact > 0) and exact or (k * 1000)
+                  return (sc > 0) and tostring(sc) or 'Tự động'
+                end
+              elseif id == 'bottom_corner_text' then
+                return function()
+                  local cur = (_G.MWState and _G.MWState.CustomTextData and _G.MWState.CustomTextData.BottomCornerText) or ''
+                  return (cur ~= '') and tostring(cur) or 'Chưa đặt'
+                end
               end
               return nil
             end)(), SetFunc = function()
               if not XThrlenNeonAuthorized() then
                 return
               end
-              if id == 'unlock_vip' then
-                _G.XThrlenTrialAccess.OpenUnlock()
-              elseif id == 'feedback_status' and _G.XThrlenAutoFeedback then
-                _G.XThrlenAutoFeedback.ShowStatus()
-              elseif id == 'reset' and _G.MWResetSettings then
-                _G.MWResetSettings();
-                NM.Changed()
-              elseif id == 'collection' then
-                LM.OpenCollection()
-              elseif id == 'custom_name' and _G.XThrlenFakeDisplayName and _G.XThrlenFakeDisplayName.PromptCustomName then
-                _G.XThrlenFakeDisplayName.PromptCustomName()
-              elseif id == 'cycle_name' and _G.XThrlenFakeDisplayName and _G.XThrlenFakeDisplayName.Cycle then
-                _G.XThrlenFakeDisplayName.Cycle()
-              elseif id == 'custom_uid' and _G.XThrlenFakeDisplayUID and _G.XThrlenFakeDisplayUID.PromptCustomUID then
-                _G.XThrlenFakeDisplayUID.PromptCustomUID()
-              elseif id == 'cycle_uid' and _G.XThrlenFakeDisplayUID and _G.XThrlenFakeDisplayUID.Cycle then
-                _G.XThrlenFakeDisplayUID.Cycle()
-              elseif id == 'dedektif_broadcast' and _G.BeysaShowHawkEyeBroadcast then
-                pcall(_G.BeysaShowHawkEyeBroadcast, true)
+              if _G._XThrlenHandleActionButton then
+                _G._XThrlenHandleActionButton(id, true, function()
+                  if LM and LM.open and LM.BuildContent then
+                    pcall(LM.BuildContent)
+                  end
+                end)
               end
             end }
           end
@@ -29845,6 +30235,9 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
     if _G.XThrlenFPSHUD then
       _G.XThrlenFPSHUD.Stop()
     end
+    if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Reset then
+      pcall(_G.XThrlenCornerWatermark.Reset)
+    end
     if _G.XThrlenNeonUIDrag.CancelLauncher then
       _G.XThrlenNeonUIDrag.CancelLauncher()
     end
@@ -30172,6 +30565,9 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
     if visDue then
       pcall(_G.XThrlenFPSHUD.Tick, pc, dt)
       pcall(_G.FpsButton.Tick, pc, dt)
+      if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Tick then
+        pcall(_G.XThrlenCornerWatermark.Tick, pc)
+      end
       if inMatch and _G.MWHud.Ready() then
         pcall(_G.HideWatermark.Tick, pc)
       end
@@ -60154,44 +60550,304 @@ true,
       self:SyncStatsNow()
       self.Status = ok and (result and 'ready' or 'waiting_native_data') or 'native_error'
     end
-    function P:SyncStatsNow()
+    local function resolveSegmentId(tier, stars)
+      tier = math.floor(tonumber(tier) or 0)
+      stars = math.max(0, math.floor(tonumber(stars) or 0))
+      if tier <= 0 then return 0 end
+      local base = {
+        [1] = 105, [2] = 205, [3] = 305, [4] = 405, [5] = 505, [6] = 605,
+        [7] = 710, [8] = 715, [9] = 720, [10] = 801,
+      }
+      if tier <= 6 or tier >= 10 then
+        return base[tier] or 801
+      end
+      local wantStars = stars
+      if wantStars <= 0 then
+        return base[tier] or 710
+      end
+      if not P._StarMap then
+        local map = {}
+        pcall(function()
+          local tbl = CDataTable and CDataTable.GetTable and CDataTable.GetTable("RankIntegralLevel")
+          for k, row in pairs(tbl or {}) do
+            local lvl = tonumber(row.Level or k)
+            local st = tonumber(row.StarNum)
+            if lvl and lvl >= 710 and lvl <= 799 and st then
+              map[st] = lvl
+            end
+          end
+        end)
+        P._StarMap = map
+      end
+      local exact = P._StarMap[wantStars]
+      if exact then return exact end
+      local bestId, bestStar = base[tier] or 710, -1
+      for st, lvl in pairs(P._StarMap) do
+        if st <= wantStars and st > bestStar then
+          bestStar, bestId = st, lvl
+        end
+      end
+      return bestId
+    end
+    local function hasStatOverride(cfg)
+      cfg = cfg or _G.MWConfig or {}
+      return (tonumber(cfg.ProfileAccountLevel) or 0) > 0
+          or (tonumber(cfg.ProfileCurrentRank) or 0) > 0
+          or (tonumber(cfg.ProfileHighestRank) or 0) > 0
+          or (tonumber(cfg.ProfileAceStars) or 0) > 0
+          or (tonumber(cfg.ProfilePlayMonths) or 0) > 0
+          or (tonumber(cfg.ProfileSeasonPoints) or 0) > 0
+          or (tonumber(cfg.ProfileAchievePoints) or 0) > 0
+    end
+    local function cloneSimple(t)
+      if type(t) ~= 'table' then return t end
+      local o = {}
+      for k, v in pairs(t) do
+        o[k] = type(v) == 'table' and cloneSimple(v) or v
+      end
+      return o
+    end
+    function P:SyncStatsNow(forceRefresh)
       local d = DataMgr and DataMgr.roleData
       if not d or _G.XThrlenLicenseValidated ~= true then
         return false
       end
       local cfg = _G.MWConfig or {}
+      local okProf, liveProf = pcall(profile)
+      liveProf = okProf and type(liveProf) == 'table' and liveProf or nil
+      local okAh, ah = pcall(require, 'client.network.Protocol.AchieveHandler')
+      ah = okAh and type(ah) == 'table' and ah or nil
+      local okRi, ri = pcall(require, 'client.logic.roleinfo.logic_roleinfo')
+      ri = okRi and type(ri) == 'table' and ri or nil
       self.StatOriginal = self.StatOriginal or {}
       if self.StatUid ~= tostring(d.uid) or self.StatRoleData ~= d then
+        local origSum = ah and ah.resSummaryTb and (ah.resSummaryTb[tonumber(d.uid)] or ah.resSummaryTb[d.uid])
         self.StatOriginal = {
           level = d.level,
-          cur_max_segment_level = d.cur_max_segment_level,
+          segment = type(d.segment) == 'table' and cloneSimple(d.segment) or nil,
           history_max_segment_level = d.history_max_segment_level,
-          play_months = d.play_months,
-          season_point = d.season_point,
-          achieve_point = d.achieve_point
+          rankdata = type(d.rankdata) == 'table' and cloneSimple(d.rankdata) or nil,
+          registertime = liveProf and liveProf.registertime or nil,
+          prof_cur_max_seg = liveProf and liveProf.cur_max_segment_level or nil,
+          prof_seg_info = liveProf and type(liveProf.segment_info) == 'table' and cloneSimple(liveProf.segment_info) or nil,
+          prof_hist_seg = liveProf and type(liveProf.history_max_segment_level) == 'table' and cloneSimple(liveProf.history_max_segment_level) or nil,
+          achieve_score = type(origSum) == 'table' and origSum.achieve_score or nil,
+          tpp_scores = ri and type(ri.CurrSeasonTPPTotalScore) == 'table' and cloneSimple(ri.CurrSeasonTPPTotalScore) or nil,
+          fpp_scores = ri and type(ri.CurrSeasonFPPTotalScore) == 'table' and cloneSimple(ri.CurrSeasonFPPTotalScore) or nil,
+          p_scores = ri and type(ri.PersonalTotalScoreInfo) == 'table' and cloneSimple(ri.PersonalTotalScoreInfo) or nil,
+          fp_scores = ri and type(ri.FPPPersonalTotalScoreInfo) == 'table' and cloneSimple(ri.FPPPersonalTotalScoreInfo) or nil,
         }
         self.StatUid = tostring(d.uid)
         self.StatRoleData = d
       end
-      local function applyStat(field, cfgVal, maxVal)
-        local n = math.floor(tonumber(cfgVal) or 0)
-        if n > 0 then
-          d[field] = math.min(maxVal, n)
-        elseif self.StatOriginal[field] ~= nil then
-          d[field] = self.StatOriginal[field]
+      if self.StatOriginal.registertime == nil and liveProf and liveProf.registertime then
+        self.StatOriginal.registertime = liveProf.registertime
+      end
+      if self.StatOriginal.achieve_score == nil and ah and ah.resSummaryTb then
+        local origSum = ah.resSummaryTb[tonumber(d.uid)] or ah.resSummaryTb[d.uid]
+        if type(origSum) == 'table' then
+          self.StatOriginal.achieve_score = origSum.achieve_score
         end
       end
-      applyStat('level', cfg.ProfileAccountLevel, 100)
-      applyStat('cur_max_segment_level', cfg.ProfileCurrentRank, 8000)
-      applyStat('history_max_segment_level', cfg.ProfileHighestRank, 8000)
-      applyStat('play_months', cfg.ProfilePlayMonths, 120)
-      applyStat('season_point', cfg.ProfileSeasonPoints, 50000)
-      applyStat('achieve_point', cfg.ProfileAchievePoints, 20000)
-      if EventSystem and EVENTTYPE_DATA_MGR and EVENTID_DATAMGR_ROLE_LEVEL_CHANGE and _SafePostEvent then
-        pcall(_SafePostEvent, EVENTTYPE_DATA_MGR, EVENTID_DATAMGR_ROLE_LEVEL_CHANGE, d.level)
+      local lvl = math.max(0, math.min(100, math.floor(tonumber(cfg.ProfileAccountLevel) or 0)))
+      local stars = math.max(0, math.min(200, math.floor(tonumber(cfg.ProfileAceStars) or 0)))
+      local curSeg = resolveSegmentId(cfg.ProfileCurrentRank, stars)
+      local histSeg = resolveSegmentId(cfg.ProfileHighestRank, stars)
+      local months = math.max(0, math.min(120, math.floor(tonumber(cfg.ProfilePlayMonths) or 0)))
+      local seasonPts = math.max(0, math.min(50000, math.floor(tonumber(cfg.ProfileSeasonPoints) or 0)))
+      local achievePts = math.max(0, math.min(20000, math.floor(tonumber(cfg.ProfileAchievePoints) or 0)))
+      if lvl > 0 then
+        d.level = lvl
+      elseif self.StatOriginal.level ~= nil then
+        d.level = self.StatOriginal.level
       end
-      if EventSystem and EVENTTYPE_ROLE and EVENTID_ROLE_DATA_UPDATE and _SafePostEvent then
-        pcall(_SafePostEvent, EVENTTYPE_ROLE, EVENTID_ROLE_DATA_UPDATE)
+      if curSeg > 0 and type(d.segment) == 'table' then
+        for _, mk in ipairs({ 'solo', 'double', 'team', 'fpp_solo', 'fpp_double', 'fpp_team' }) do
+          d.segment[mk] = curSeg
+        end
+      elseif curSeg == 0 and self.StatOriginal.segment then
+        d.segment = cloneSimple(self.StatOriginal.segment)
+      end
+      if histSeg > 0 then
+        d.history_max_segment_level = histSeg
+      elseif self.StatOriginal.history_max_segment_level ~= nil then
+        d.history_max_segment_level = self.StatOriginal.history_max_segment_level
+      end
+      if seasonPts > 0 and type(d.rankdata) == 'table' then
+        for z = 1, 6 do
+          local zr = d.rankdata[z]
+          if type(zr) == 'table' then
+            zr.total_rank_rating = seasonPts
+            zr.fpp_total_rank_rating = seasonPts
+            for _, mk in ipairs({ 'solo', 'duo', 'squad', 'fppsolo', 'fppduo', 'fppsquad' }) do
+              if type(zr[mk]) == 'table' then
+                zr[mk].rank_rating = seasonPts
+              end
+            end
+          end
+        end
+      elseif seasonPts == 0 and self.StatOriginal.rankdata then
+        d.rankdata = cloneSimple(self.StatOriginal.rankdata)
+      end
+      if liveProf then
+        if lvl > 0 then liveProf.level = lvl elseif self.StatOriginal.level ~= nil then liveProf.level = self.StatOriginal.level end
+        if curSeg > 0 then
+          liveProf.cur_max_segment_level = curSeg
+          if type(liveProf.segment_info) == 'table' then
+            for z = 1, 6 do
+              if type(liveProf.segment_info[z]) == 'table' then
+                for m = 1, 6 do liveProf.segment_info[z][m] = curSeg end
+              end
+            end
+          end
+        else
+          if self.StatOriginal.prof_cur_max_seg ~= nil then liveProf.cur_max_segment_level = self.StatOriginal.prof_cur_max_seg end
+          if self.StatOriginal.prof_seg_info then liveProf.segment_info = cloneSimple(self.StatOriginal.prof_seg_info) end
+        end
+        if histSeg > 0 then
+          liveProf.history_max_segment_level = type(liveProf.history_max_segment_level) == 'table' and liveProf.history_max_segment_level or {}
+          for z = 1, 6 do liveProf.history_max_segment_level[z] = histSeg end
+        elseif self.StatOriginal.prof_hist_seg then
+          liveProf.history_max_segment_level = cloneSimple(self.StatOriginal.prof_hist_seg)
+        end
+        if months > 0 then
+          liveProf.registertime = os.time() - (months * 30 * 86400)
+        elseif self.StatOriginal.registertime ~= nil then
+          liveProf.registertime = self.StatOriginal.registertime
+        end
+        if seasonPts > 0 and type(liveProf.rankdata) == 'table' then
+          for z = 1, 6 do
+            local zr = liveProf.rankdata[z]
+            if type(zr) == 'table' then
+              zr.total_rank_rating = seasonPts
+              zr.fpp_total_rank_rating = seasonPts
+              for _, mk in ipairs({ 'solo', 'duo', 'squad', 'fppsolo', 'fppduo', 'fppsquad' }) do
+                if type(zr[mk]) == 'table' then zr[mk].rank_rating = seasonPts end
+              end
+            end
+          end
+        elseif seasonPts == 0 and self.StatOriginal.rankdata then
+          liveProf.rankdata = cloneSimple(self.StatOriginal.rankdata)
+        end
+      end
+      local okNri, nri = pcall(require, 'client.logic.roleinfo.logic_new_roleinfo')
+      nri = okNri and type(nri) == 'table' and nri or nil
+      local function applyPersonalBasic(pb)
+        if type(pb) ~= 'table' then return end
+        if pb.role_id ~= nil and tostring(pb.role_id) ~= tostring(d.uid) then return end
+        self.StatOriginal.pb_orig = self.StatOriginal.pb_orig or {}
+        local origKey = tostring(pb)
+        if not self.StatOriginal.pb_orig[origKey] then
+          self.StatOriginal.pb_orig[origKey] = {
+            role_curlevelnum = pb.role_curlevelnum,
+            role_curlevel = pb.role_curlevel,
+            role_all_zone_segment_max = pb.role_all_zone_segment_max,
+            role_segment_max = pb.role_segment_max,
+            role_segmentFPP_max = pb.role_segmentFPP_max,
+          }
+          for _, fk in ipairs({ 'curr_role_segment_solo', 'curr_role_segment_double', 'curr_role_segment_team', 'curr_role_segmentFPP_solo', 'curr_role_segmentFPP_double', 'curr_role_segmentFPP_team', 'role_segment_solo', 'role_segment_double', 'role_segment_team', 'role_segmentFPP_solo', 'role_segmentFPP_double', 'role_segmentFPP_team' }) do
+            self.StatOriginal.pb_orig[origKey][fk] = pb[fk]
+          end
+        end
+        local po = self.StatOriginal.pb_orig[origKey]
+        if lvl > 0 then
+          pb.role_curlevelnum = lvl
+          pb.role_curlevel = 'Cấp ' .. tostring(lvl)
+        elseif po.role_curlevelnum ~= nil then
+          pb.role_curlevelnum = po.role_curlevelnum
+          pb.role_curlevel = po.role_curlevel
+        end
+        if curSeg > 0 then
+          for _, fk in ipairs({ 'curr_role_segment_solo', 'curr_role_segment_double', 'curr_role_segment_team', 'curr_role_segmentFPP_solo', 'curr_role_segmentFPP_double', 'curr_role_segmentFPP_team', 'role_segment_solo', 'role_segment_double', 'role_segment_team', 'role_segmentFPP_solo', 'role_segmentFPP_double', 'role_segmentFPP_team' }) do
+            pb[fk] = curSeg
+          end
+        else
+          for _, fk in ipairs({ 'curr_role_segment_solo', 'curr_role_segment_double', 'curr_role_segment_team', 'curr_role_segmentFPP_solo', 'curr_role_segmentFPP_double', 'curr_role_segmentFPP_team', 'role_segment_solo', 'role_segment_double', 'role_segment_team', 'role_segmentFPP_solo', 'role_segmentFPP_double', 'role_segmentFPP_team' }) do
+            if po[fk] ~= nil then pb[fk] = po[fk] end
+          end
+        end
+        local maxSeg = math.max(curSeg, histSeg)
+        if maxSeg > 0 then
+          pb.role_all_zone_segment_max = maxSeg
+        elseif po.role_all_zone_segment_max ~= nil then
+          pb.role_all_zone_segment_max = po.role_all_zone_segment_max
+        end
+        if histSeg > 0 then
+          pb.role_segment_max = histSeg
+          pb.role_segmentFPP_max = histSeg
+        else
+          if po.role_segment_max ~= nil then pb.role_segment_max = po.role_segment_max end
+          if po.role_segmentFPP_max ~= nil then pb.role_segmentFPP_max = po.role_segmentFPP_max end
+        end
+      end
+      if nri and nri.GetPersonInfo then
+        local okP, nriPb = pcall(nri.GetPersonInfo)
+        if okP and type(nriPb) == 'table' then
+          applyPersonalBasic(nriPb)
+        end
+      end
+      if ri then
+        local selfView = tostring(ri.CurShowPlayerInfoUid or d.uid) == tostring(d.uid)
+        if selfView and type(ri.PersonalBasicInfo) == 'table' then
+          applyPersonalBasic(ri.PersonalBasicInfo)
+        end
+        if selfView and seasonPts > 0 then
+          for _, tbl in ipairs({ ri.CurrSeasonTPPTotalScore, ri.CurrSeasonFPPTotalScore }) do
+            if type(tbl) == 'table' then
+              for z = 1, 6 do if tbl[z] ~= nil then tbl[z] = seasonPts end end
+            end
+          end
+          for _, tbl in ipairs({ ri.PersonalTotalScoreInfo, ri.FPPPersonalTotalScoreInfo }) do
+            if type(tbl) == 'table' then
+              for z = 1, 6 do
+                if type(tbl[z]) == 'table' then tbl[z].role_totalscore = seasonPts end
+              end
+            end
+          end
+        elseif selfView and seasonPts == 0 then
+          if self.StatOriginal.tpp_scores then ri.CurrSeasonTPPTotalScore = cloneSimple(self.StatOriginal.tpp_scores) end
+          if self.StatOriginal.fpp_scores then ri.CurrSeasonFPPTotalScore = cloneSimple(self.StatOriginal.fpp_scores) end
+          if self.StatOriginal.p_scores then ri.PersonalTotalScoreInfo = cloneSimple(self.StatOriginal.p_scores) end
+          if self.StatOriginal.fp_scores then ri.FPPPersonalTotalScoreInfo = cloneSimple(self.StatOriginal.fp_scores) end
+        end
+      end
+      if ah and ah.resSummaryTb then
+        local sum = ah.resSummaryTb[tonumber(d.uid)] or ah.resSummaryTb[d.uid]
+        if type(sum) == 'table' then
+          if achievePts > 0 then
+            sum.achieve_score = achievePts
+          elseif self.StatOriginal.achieve_score ~= nil then
+            sum.achieve_score = self.StatOriginal.achieve_score
+          end
+        end
+      end
+      local sig = string.format('%d:%d:%d:%d:%d:%d:%d', lvl, curSeg, histSeg, stars, months, seasonPts, achievePts)
+      local changed = (self.LastStatSig ~= sig)
+      self.LastStatSig = sig
+      if forceRefresh or changed then
+        if EventSystem and EVENTTYPE_DATA_MGR and EVENTID_DATAMGR_ROLE_LEVEL_CHANGE and _SafePostEvent then
+          pcall(_SafePostEvent, EVENTTYPE_DATA_MGR, EVENTID_DATAMGR_ROLE_LEVEL_CHANGE, d.level)
+        end
+        if EventSystem and EVENTTYPE_ROLE and EVENTID_ROLE_DATA_UPDATE and _SafePostEvent then
+          pcall(_SafePostEvent, EVENTTYPE_ROLE, EVENTID_ROLE_DATA_UPDATE)
+        end
+        pcall(function()
+          if UIManager and UIManager.UI_Config and UIManager.UI_Config.roleinfo_main and UIManager.GetUI then
+            local rm = UIManager.GetUI(UIManager.UI_Config.roleinfo_main)
+            local segUI = rm and rm.nCurPageUI
+            if segUI and segUI._moduleName == 'client.slua.umg.PersonSpace.Lobby_RoleInfo_Segment180_UIBP' then
+              local isSelf = (segUI._IsRoleSelf and segUI:_IsRoleSelf()) or (ri and tostring(ri.CurShowPlayerInfoUid or d.uid) == tostring(d.uid))
+              if isSelf then
+                if segUI.UpdateProfile then pcall(segUI.UpdateProfile, segUI) end
+                if segUI.UpdateSegmentInfo then pcall(segUI.UpdateSegmentInfo, segUI) end
+                if segUI.UpdateAchievement then pcall(segUI.UpdateAchievement, segUI) end
+                if segUI.RefreshLevel then pcall(segUI.RefreshLevel, segUI) end
+                if segUI.RefreshAceImprintAndIntegral then pcall(segUI.RefreshAceImprintAndIntegral, segUI) end
+                if segUI.UpdateRoleInfo then pcall(segUI.UpdateRoleInfo, segUI) end
+              end
+            end
+          end
+        end)
       end
       return true
     end
@@ -60623,40 +61279,89 @@ true,
     function P:ProfileView(value, uid)
       local own = DataMgr and DataMgr.roleData and DataMgr.roleData.uid
       local cfg = _G.MWConfig or {}
-      if _G.XThrlenLicenseValidated ~= true or not (cfg.ProfileCustomization == true or cfg.ProfileCustomization == 1) or not own or tostring(uid or (value and value.uid)) ~= tostring(own) or type(value) ~= 'table' then
+      local cosOn = (cfg.ProfileCustomization == true or cfg.ProfileCustomization == 1)
+      local extras = rawget(_G, 'XThrlenNadeemExtras')
+      local colScore = 0
+      if extras and extras.Enabled and extras.Collection and extras.Collection.Enabled then
+        local cLvl = math.floor(tonumber(cfg.CollectionCustomLevel) or 0)
+        local cEx = math.floor(tonumber(cfg.CollectionExactScore) or 0)
+        local cSc = math.floor(tonumber(cfg.CollectionCustomScore) or 0)
+        if cLvl > 0 or cEx > 0 or cSc > 0 then
+          colScore = tonumber(extras.Collection.Score) or 0
+        end
+      end
+      local statOn = hasStatOverride(cfg) or colScore > 0
+      if _G.XThrlenLicenseValidated ~= true or (not cosOn and not statOn) or not own or tostring(uid or (value and value.uid)) ~= tostring(own) or type(value) ~= 'table' then
         return value
       end
       local out = {};
       for k, v in pairs(value) do
         out[k] = v
       end
-      for key, field in pairs( { Avatar = 'picUrl', AvatarFrame = 'cur_avatar_box_id', NameTag = 'brand_id',
-      NicknameEffect = 'friend_nickname_skin', ChatBubble = 'chat_bubble' }) do
-        local id = tonumber(custom()['SkinProfile' .. key .. 'ID'])
-        if id and id > 0 and config(self.ByKey[key], id) then
-          out[field] = key == 'Avatar' and tostring(id) or id
+      if cosOn then
+        for key, field in pairs( { Avatar = 'picUrl', AvatarFrame = 'cur_avatar_box_id', NameTag = 'brand_id',
+        NicknameEffect = 'friend_nickname_skin', ChatBubble = 'chat_bubble' }) do
+          local id = tonumber(custom()['SkinProfile' .. key .. 'ID'])
+          if id and id > 0 and config(self.ByKey[key], id) then
+            out[field] = key == 'Avatar' and tostring(id) or id
+          end
+        end
+        local card = tonumber(custom().SkinProfileInfoCardID)
+        if card and card > 0 and config(self.ByKey.InfoCard, card) then
+          out.social_card = copy(value.social_card);
+          out.social_card.carte_frame_equip_id = card
+          out.social_card.carte_frame = copy(out.social_card.carte_frame)
+          out.social_card.carte_frame[card] = { expire_ts = 0 }
         end
       end
-      local card = tonumber(custom().SkinProfileInfoCardID)
-      if card and card > 0 and config(self.ByKey.InfoCard, card) then
-        out.social_card = copy(value.social_card);
-        out.social_card.carte_frame_equip_id = card
-        out.social_card.carte_frame = copy(out.social_card.carte_frame)
-        out.social_card.carte_frame[card] = { expire_ts = 0 }
+      local lvl = math.max(0, math.min(100, math.floor(tonumber(cfg.ProfileAccountLevel) or 0)))
+      if lvl > 0 then
+        out.level = lvl
       end
-      local statMap = {
-        { field = 'level', cfg = cfg.ProfileAccountLevel, max = 100 },
-        { field = 'cur_max_segment_level', cfg = cfg.ProfileCurrentRank, max = 8000 },
-        { field = 'history_max_segment_level', cfg = cfg.ProfileHighestRank, max = 8000 },
-        { field = 'play_months', cfg = cfg.ProfilePlayMonths, max = 120 },
-        { field = 'season_point', cfg = cfg.ProfileSeasonPoints, max = 50000 },
-        { field = 'achieve_point', cfg = cfg.ProfileAchievePoints, max = 20000 }
-      }
-      for _, s in ipairs(statMap) do
-        local n = math.floor(tonumber(s.cfg) or 0)
-        if n > 0 then
-          out[s.field] = math.min(s.max, n)
+      local stars = math.max(0, math.min(200, math.floor(tonumber(cfg.ProfileAceStars) or 0)))
+      local curSeg = resolveSegmentId(cfg.ProfileCurrentRank, stars)
+      if curSeg > 0 then
+        out.cur_max_segment_level = curSeg
+        if type(value.segment_info) == 'table' then
+          local si = cloneSimple(value.segment_info)
+          for z = 1, 6 do
+            if type(si[z]) == 'table' then
+              for m = 1, 6 do si[z][m] = curSeg end
+            end
+          end
+          out.segment_info = si
         end
+      end
+      local histSeg = resolveSegmentId(cfg.ProfileHighestRank, stars)
+      if histSeg > 0 then
+        local hm = type(value.history_max_segment_level) == 'table' and cloneSimple(value.history_max_segment_level) or {}
+        for z = 1, 6 do hm[z] = histSeg end
+        out.history_max_segment_level = hm
+      end
+      local months = math.max(0, math.min(120, math.floor(tonumber(cfg.ProfilePlayMonths) or 0)))
+      if months > 0 then
+        out.registertime = os.time() - (months * 30 * 86400)
+      end
+      local seasonPts = math.max(0, math.min(50000, math.floor(tonumber(cfg.ProfileSeasonPoints) or 0)))
+      if seasonPts > 0 and type(value.rankdata) == 'table' then
+        local rdCopy = cloneSimple(value.rankdata)
+        for z = 1, 6 do
+          local zr = rdCopy[z]
+          if type(zr) == 'table' then
+            zr.total_rank_rating = seasonPts
+            zr.fpp_total_rank_rating = seasonPts
+            for _, mk in ipairs({ 'solo', 'duo', 'squad', 'fppsolo', 'fppduo', 'fppsquad' }) do
+              if type(zr[mk]) == 'table' then zr[mk].rank_rating = seasonPts end
+            end
+          end
+        end
+        out.rankdata = rdCopy
+      end
+      if colScore > 0 and type(value.collect_data) == 'table' then
+        local cd = cloneSimple(value.collect_data)
+        cd.total_score = colScore
+        cd.cur_season_collect_score = colScore
+        out.collect_data = cd
       end
       return out
     end
@@ -60679,7 +61384,8 @@ true,
       N.ProfileGetter = nil
       for _, list in ipairs( {
         N.ProfileHooks or {},
-        N.SocialProfileHooks or {}
+        N.SocialProfileHooks or {},
+        N.StatHooks or {}
       }) do
         for name, h in pairs(list) do
           if h.Object[name] == h.Wrapper then
@@ -60689,9 +61395,182 @@ true,
       end
       N.ProfileHooks = {};
       N.SocialProfileHooks = {};
+      N.StatHooks = {};
       self.NativeInstallNext = 0
     end
     function P:InstallNative()
+      self.NativeErrors = self.NativeErrors or {}
+      if _G.XThrlenLicenseValidated == true then
+        pcall(function()
+          local m = module('logic_profile');
+          if not m or type(m.GetLocalProfile) ~= 'function' then
+            return
+          end
+          if N.ProfileGetter and N.ProfileGetter.Object == m and m.GetLocalProfile == N.ProfileGetter.Wrapper then
+            return
+          end
+          local original = m.GetLocalProfile
+          local wrapper = function(self, uid, ...)
+            local value = original(self, uid, ...)
+            return P:ProfileView(value, uid)
+          end
+          m.GetLocalProfile = wrapper;
+          N.ProfileGetter = { Object = m, Wrapper = wrapper, Original = original }
+        end)
+        pcall(function()
+          local util = require('client.slua.logic.user.profile.logic_profile_utils')
+          N.ProfileHooks = N.ProfileHooks or {}
+          for _, name in ipairs( { 'CreateProfile', 'MergeProfile' }) do
+            local original = util[name];
+            local old = N.ProfileHooks[name]
+            if type(original) == 'function' and not (old and old.Object == util and old.Wrapper == original) then
+              local wrapper = function( ...)
+                local value = original( ...);
+                return P:ProfileView(value, value and value.uid)
+              end
+              util[name] = wrapper;
+              N.ProfileHooks[name] = { Object = util, Wrapper = wrapper, Original = original }
+            end
+          end
+        end)
+        pcall(function()
+          local social = require('client.slua.logic.lobby.Left.logic_lobby_social')
+          N.SocialProfileHooks = N.SocialProfileHooks or {}
+          for _, name in ipairs( { 'GetSelfProfile', 'GetProfileByUID' }) do
+            local original = social[name];
+            local old = N.SocialProfileHooks[name]
+            if type(original) == 'function' and not (old and old.Object == social and old.Wrapper == original) then
+              local wrapper = function( ...)
+                local value = original( ...);
+                return P:ProfileView(value, value and value.uid)
+              end
+              social[name] = wrapper;
+              N.SocialProfileHooks[name] = { Object = social, Wrapper = wrapper, Original = original }
+            end
+          end
+        end)
+        N.StatHooks = N.StatHooks or {}
+        local function hookStatFn(key, obj, name, factory)
+          if not obj or type(obj[name]) ~= 'function' then return end
+          local old = N.StatHooks[key]
+          if old and old.Object == obj and obj[name] == old.Wrapper then return end
+          local original = obj[name]
+          local wrapper = factory(original)
+          obj[name] = wrapper
+          N.StatHooks[key] = { Object = obj, Wrapper = wrapper, Original = original }
+        end
+        pcall(function()
+          local nri = require('client.logic.roleinfo.logic_new_roleinfo')
+          local function isSelfRole()
+            local own = DataMgr and DataMgr.roleData and DataMgr.roleData.uid
+            if not own then return false end
+            if nri.IsPlayerSelf then
+              local ok, res = pcall(nri.IsPlayerSelf)
+              if ok and res ~= nil then return res == true end
+            end
+            if nri.GetCurShowUId then
+              local ok, cur = pcall(nri.GetCurShowUId)
+              if ok and cur ~= nil then return tostring(cur) == tostring(own) end
+            end
+            return true
+          end
+          hookStatFn('nri_max_seg', nri, 'GetMaxSegmentInfo', function(orig)
+            return function(...)
+              local cfg = _G.MWConfig or {}
+              local curSeg = resolveSegmentId(cfg.ProfileCurrentRank, cfg.ProfileAceStars)
+              if _G.XThrlenLicenseValidated == true and curSeg > 0 and isSelfRole() then
+                return 1, curSeg
+              end
+              return orig(...)
+            end
+          end)
+          hookStatFn('nri_max_score', nri, 'GetMaxSegmentScore', function(orig)
+            return function(...)
+              local cfg = _G.MWConfig or {}
+              local pts = math.max(0, math.min(50000, math.floor(tonumber(cfg.ProfileSeasonPoints) or 0)))
+              if _G.XThrlenLicenseValidated == true and pts > 0 and isSelfRole() then
+                return pts, pts
+              end
+              return orig(...)
+            end
+          end)
+          hookStatFn('nri_hist_seg', nri, 'GetHistotyMaxSegmentAndSeasonId', function(orig)
+            return function(...)
+              local seg, sid = orig(...)
+              local cfg = _G.MWConfig or {}
+              local histSeg = resolveSegmentId(cfg.ProfileHighestRank, cfg.ProfileAceStars)
+              if _G.XThrlenLicenseValidated == true and histSeg > 0 and isSelfRole() then
+                return histSeg, (sid and sid > 0) and sid or 52
+              end
+              return seg, sid
+            end
+          end)
+        end)
+        pcall(function()
+          local ah = require('client.network.Protocol.AchieveHandler')
+          local function getAchieveOverride()
+            local cfg = _G.MWConfig or {}
+            if _G.XThrlenLicenseValidated ~= true then return 0 end
+            return math.max(0, math.min(20000, math.floor(tonumber(cfg.ProfileAchievePoints) or 0)))
+          end
+          hookStatFn('ah_my_score', ah, 'GetMyAchieveScore', function(orig)
+            return function(...)
+              local ap = getAchieveOverride()
+              if ap > 0 then return ap end
+              return orig(...)
+            end
+          end)
+          hookStatFn('ah_my_info', ah, 'GetMyAchieveInfo', function(orig)
+            return function(...)
+              local res = orig(...)
+              local ap = getAchieveOverride()
+              if ap > 0 and type(res) == 'table' then
+                local c = cloneSimple(res)
+                c.achieve_score = ap
+                return c
+              end
+              return res
+            end
+          end)
+          hookStatFn('ah_sum_uid', ah, 'GetSummaryInfoByUid', function(orig)
+            return function(uid, ...)
+              local res = orig(uid, ...)
+              local ap = getAchieveOverride()
+              local own = DataMgr and DataMgr.roleData and DataMgr.roleData.uid
+              if ap > 0 and own and tostring(uid) == tostring(own) and type(res) == 'table' then
+                local c = cloneSimple(res)
+                c.achieve_score = ap
+                return c
+              end
+              return res
+            end
+          end)
+          hookStatFn('ah_sum_rsp', ah, 'on_get_achievement_summary_res', function(orig)
+            return function(res, summary, ...)
+              local r = orig(res, summary, ...)
+              pcall(P.SyncStatsNow, P, false)
+              return r
+            end
+          end)
+        end)
+        pcall(function()
+          local segMod = package.loaded['client.slua.umg.PersonSpace.Lobby_RoleInfo_Segment180_UIBP']
+          local impl = segMod and (segMod.__inner_impl or segMod)
+          if impl then
+            for _, fnName in ipairs({ 'UpdateProfile', 'UpdateSegmentInfo', 'UpdateAchievement', 'OnRefreshAchievement', 'OnRefreshProfile' }) do
+              hookStatFn('seg_' .. fnName, impl, fnName, function(orig)
+                return function(selfObj, ...)
+                  pcall(P.SyncStatsNow, P, false)
+                  return orig(selfObj, ...)
+                end
+              end)
+              if segMod ~= impl and type(segMod[fnName]) == 'function' and N.StatHooks['seg_' .. fnName] then
+                rawset(segMod, fnName, N.StatHooks['seg_' .. fnName].Wrapper)
+              end
+            end
+          end
+        end)
+      end
       if not enabled() then
         for _, g in ipairs(self.Groups) do
           pcall(self.Restore, self, g)
@@ -60705,54 +61584,6 @@ true,
       NicknameEffect = 'Nickname', ChatBubble = 'ChatBubble', InfoCard = 'InformationCard', SocialPlayerCard = 'SocialCard',
       InformationBackground = 'RoleInfoBG', MatchStartAnimation = 'Opening', InfoCardFrame = 'ProfileFrame',
       SocialPlayerCardFrame = 'SocialCardFrame' }
-      self.NativeErrors = self.NativeErrors or {} pcall(function()
-        local m = module('logic_profile');
-        if not m or type(m.GetLocalProfile) ~= 'function' then
-          return
-        end
-        if N.ProfileGetter and N.ProfileGetter.Object == m and m.GetLocalProfile == N.ProfileGetter.Wrapper then
-          return
-        end
-        local original = m.GetLocalProfile
-        local wrapper = function(self, uid, ...)
-          local value = original(self, uid, ...)
-          return P:ProfileView(value, uid)
-        end
-        m.GetLocalProfile = wrapper;
-        N.ProfileGetter = { Object = m, Wrapper = wrapper, Original = original }
-      end)
-      pcall(function()
-        local util = require('client.slua.logic.user.profile.logic_profile_utils')
-        N.ProfileHooks = N.ProfileHooks or {}
-        for _, name in ipairs( { 'CreateProfile', 'MergeProfile' }) do
-          local original = util[name];
-          local old = N.ProfileHooks[name]
-          if type(original) == 'function' and not (old and old.Object == util and old.Wrapper == original) then
-            local wrapper = function( ...)
-              local value = original( ...);
-              return P:ProfileView(value, value and value.uid)
-            end
-            util[name] = wrapper;
-            N.ProfileHooks[name] = { Object = util, Wrapper = wrapper, Original = original }
-          end
-        end
-      end)
-      pcall(function()
-        local social = require('client.slua.logic.lobby.Left.logic_lobby_social')
-        N.SocialProfileHooks = N.SocialProfileHooks or {}
-        for _, name in ipairs( { 'GetSelfProfile', 'GetProfileByUID' }) do
-          local original = social[name];
-          local old = N.SocialProfileHooks[name]
-          if type(original) == 'function' and not (old and old.Object == social and old.Wrapper == original) then
-            local wrapper = function( ...)
-              local value = original( ...);
-              return P:ProfileView(value, value and value.uid)
-            end
-            social[name] = wrapper;
-            N.SocialProfileHooks[name] = { Object = social, Wrapper = wrapper, Original = original }
-          end
-        end
-      end)
       for _, g in ipairs(self.Groups) do
         local def = definitions[g.Key]
         local ok, err = pcall(function()
@@ -66279,44 +67110,176 @@ true,
             Pet = { Enabled = false, ID = 0, LastID = nil },
             Hooks = {}
           }
+          local function ensureCollectLevels()
+            if E._CollectLevels and # E._CollectLevels > 0 then
+              return E._CollectLevels
+            end
+            local rows = {}
+            pcall(function()
+              local t = CDataTable and CDataTable.GetTable and CDataTable.GetTable("CollectLevel")
+              for k, v in pairs(t or {}) do
+                local lvl = tonumber(v.Level or k)
+                if lvl and lvl >= 1 then
+                  rows[ # rows + 1] = {
+                    Level = lvl,
+                    MinScore = tonumber(v.MinScore) or 0,
+                    Score = tonumber(v.Score) or 0,
+                    Dan = tonumber(v.Dan) or 1,
+                    DanDesc = tostring(v.DanDesc or ""),
+                  }
+                end
+              end
+              table.sort(rows, function(a, b) return a.Level < b.Level end)
+            end)
+            if # rows > 0 then
+              E._CollectLevels = rows
+            end
+            return rows
+          end
+          local function collectRowForLevel(lvl)
+            local rows = ensureCollectLevels()
+            for _, r in ipairs(rows) do
+              if r.Level == lvl then return r end
+            end
+            return nil
+          end
+          local function collectRowForScore(score)
+            local rows = ensureCollectLevels()
+            local best = rows[1]
+            for _, r in ipairs(rows) do
+              if score >= r.MinScore then
+                best = r
+              else
+                break
+              end
+            end
+            return best
+          end
+          function E.ScoreForLevel(lvl)
+            lvl = math.max(1, math.min(101, math.floor(tonumber(lvl) or 1)))
+            local row = collectRowForLevel(lvl)
+            if row then
+              return row.MinScore
+            end
+            if lvl <= 1 then return 0 end
+            if lvl >= 101 then return 100000 end
+            return (lvl - 1) * 900
+          end
+          function E.LevelForScore(score)
+            score = math.max(0, math.floor(tonumber(score) or 0))
+            local row = collectRowForScore(score)
+            if row then
+              return row.Level
+            end
+            if score >= 100000 then return 101 end
+            return math.max(1, math.min(101, math.floor(score / 900) + 1))
+          end
+          local function collectionHasOverride()
+            local cfg = _G.MWConfig or {}
+            local customLvl = math.floor(tonumber(cfg.CollectionCustomLevel) or 0)
+            local exactScore = math.floor(tonumber(cfg.CollectionExactScore) or 0)
+            local customScore = math.floor(tonumber(cfg.CollectionCustomScore) or 0)
+            return customLvl > 0 or exactScore > 0 or customScore > 0
+          end
           local function collectionActive()
-            return E.Enabled and E.Collection.Enabled and _G.XThrlenLicenseValidated == true and _G.XThrlenNeonLobbySceneAllowed and _G.XThrlenNeonLobbySceneAllowed() == true
+            return E.Enabled and E.Collection.Enabled and collectionHasOverride() and _G.XThrlenLicenseValidated == true and _G.XThrlenNeonLobbySceneAllowed and _G.XThrlenNeonLobbySceneAllowed() == true
           end
           local function syncCollectionConfig()
             local cfg = _G.MWConfig or {}
             local customLvl = math.floor(tonumber(cfg.CollectionCustomLevel) or 0)
-            E.Collection.Level = (customLvl > 0) and math.min(100, customLvl) or 100
+            local exactScore = math.floor(tonumber(cfg.CollectionExactScore) or 0)
             local customScore = math.floor(tonumber(cfg.CollectionCustomScore) or 0)
-            E.Collection.Score = (customScore > 0) and (math.min(500, customScore) * 1000) or 999999999
+            local score = (exactScore > 0) and math.min(500000, exactScore) or ((customScore > 0) and (math.min(500, customScore) * 1000) or 0)
+            if customLvl > 0 then
+              E.Collection.Level = math.min(101, customLvl)
+              E.Collection.Score = (score > 0) and score or E.ScoreForLevel(E.Collection.Level)
+            elseif score > 0 then
+              E.Collection.Score = score
+              E.Collection.Level = E.LevelForScore(score)
+            else
+              E.Collection.Level = 0
+              E.Collection.Score = 0
+            end
+            local row = (E.Collection.Level > 0) and (collectRowForLevel(E.Collection.Level) or collectRowForScore(E.Collection.Score))
+            if row then
+              E.Collection.Dan = row.Dan
+              E.Collection.Name = (row.DanDesc ~= "") and row.DanDesc or E.Collection.Name
+              E.Collection.NextScore = row.Score
+            else
+              E.Collection.Dan = 8
+              E.Collection.Name = "Collection Champion"
+              E.Collection.NextScore = 110000
+            end
+          end
+          local function isSelfCollectionContext()
+            local role = _G.DataMgr and _G.DataMgr.roleData
+            if not role or role.uid == nil then return false end
+            if E.CollectionUID ~= nil then
+              return tostring(E.CollectionUID) == tostring(role.uid)
+            end
+            local nri = package.loaded['client.logic.roleinfo.logic_new_roleinfo']
+            if nri and nri.GetCurShowUId then
+              local ok, cur = pcall(nri.GetCurShowUId)
+              if ok and cur ~= nil then
+                return tostring(cur) == tostring(role.uid)
+              end
+            end
+            return true
           end
           function E.PatchCollection(module)
             if type(module) ~= "table" then
               return false
             end
             syncCollectionConfig()
-            local factories = { GetLevelDataByScore = function()
-              syncCollectionConfig()
-              return E.Collection.Level, E.Collection.Name, E.Collection.Dan
-            end, GetSeasonLevelByScore = function()
-              syncCollectionConfig()
-              return E.Collection.Level, true, E.Collection.Name
-            end, GetCollectScoreByCollectData = function()
-              syncCollectionConfig()
-              return E.Collection.Score, E.Collection.Score
-            end }
+            local factories = {
+              GetLevelDataByScore = function()
+                syncCollectionConfig()
+                return E.Collection.Level, E.Collection.Name, E.Collection.Dan
+              end,
+              GetSeasonLevelByScore = function()
+                syncCollectionConfig()
+                return E.Collection.Level, true, E.Collection.Name
+              end,
+              GetCollectScoreByCollectData = function()
+                syncCollectionConfig()
+                return E.Collection.Score, E.Collection.Score
+              end,
+              GetCollectTotalScore = function()
+                syncCollectionConfig()
+                return E.Collection.Score, E.Collection.Dan
+              end,
+              GetSelfCollectScoreByBriefData = function()
+                syncCollectionConfig()
+                return E.Collection.Score, E.Collection.Score
+              end,
+            }
             local B = _G.XThrlenBypassLifecycle
             if not B or type(B.InstallOnce) ~= 'function' then
               return false
             end
             local installed = false
             for key, replacement in pairs(factories) do
-              local ok = B.InstallOnce(module, key, function(original)
-                return function( ...)
-                  local role = _G.DataMgr and _G.DataMgr.roleData
-                  if collectionActive() and role and role.uid ~= nil and E.CollectionUID ~= nil and tostring(E.CollectionUID) == tostring(role.uid) then
-                    return replacement()
+              if type(module[key]) == 'function' then
+                local ok = B.InstallOnce(module, key, function(original)
+                  return function( ...)
+                    if collectionActive() and isSelfCollectionContext() then
+                      return replacement()
+                    end
+                    return original( ...)
                   end
-                  return original( ...)
+                end)
+                installed = installed or ok
+              end
+            end
+            if type(module.GetCollectScoreByProfile) == 'function' then
+              local ok = B.InstallOnce(module, 'GetCollectScoreByProfile', function(original)
+                return function(selfObj, prof, ...)
+                  local role = _G.DataMgr and _G.DataMgr.roleData
+                  if collectionActive() and role and role.uid ~= nil and (prof == nil or tostring(prof.uid) == tostring(role.uid)) then
+                    syncCollectionConfig()
+                    return E.Collection.Score, E.Collection.Score
+                  end
+                  return original(selfObj, prof, ...)
                 end
               end)
               installed = installed or ok
@@ -66331,26 +67294,99 @@ true,
           local function collectionPack( ...)
             return { n = select('#', ...), ... }
           end
+          local function syncLiveCollectData(module)
+            local rd = _G.DataMgr and _G.DataMgr.roleData
+            if not rd then return end
+            E.OrigCollect = E.OrigCollect or {}
+            if E.OrigCollectUid ~= tostring(rd.uid) then
+              E.OrigCollect = {}
+              E.OrigCollectUid = tostring(rd.uid)
+            end
+            local bcd = rd.brief_collect_data
+            if type(bcd) == 'table' then
+              if E.OrigCollect.brief_total == nil then
+                E.OrigCollect.brief_total = bcd.total_score
+                E.OrigCollect.brief_season = bcd.cur_season_collect_score
+              end
+              if collectionActive() then
+                bcd.total_score = E.Collection.Score
+                bcd.cur_season_collect_score = E.Collection.Score
+              else
+                if E.OrigCollect.brief_total ~= nil then bcd.total_score = E.OrigCollect.brief_total end
+                if E.OrigCollect.brief_season ~= nil then bcd.cur_season_collect_score = E.OrigCollect.brief_season end
+              end
+            end
+            if type(module) == 'table' then
+              local cd = module.collect_data
+              if type(cd) == 'table' then
+                if E.OrigCollect.cd_total == nil then
+                  E.OrigCollect.cd_total = cd.total_score
+                end
+                if collectionActive() then
+                  cd.total_score = E.Collection.Score
+                elseif E.OrigCollect.cd_total ~= nil then
+                  cd.total_score = E.OrigCollect.cd_total
+                end
+              end
+              local st = module.collect_stats_data
+              if type(st) == 'table' then
+                if E.OrigCollect.st_level == nil then
+                  E.OrigCollect.st_level = st.Level
+                  E.OrigCollect.st_score = st.CollectScore
+                  E.OrigCollect.st_next_lvl = st.NextLevel
+                  E.OrigCollect.st_next_score = st.NextLevelScore
+                  E.OrigCollect.st_s_lvl = st.SeasonLevel
+                  E.OrigCollect.st_s_score = st.SeasonCollectScore
+                end
+                if collectionActive() then
+                  local nextLvl = math.min(101, E.Collection.Level + 1)
+                  local nextRow = collectRowForLevel(nextLvl) or collectRowForLevel(E.Collection.Level)
+                  st.Level = E.Collection.Level
+                  st.CollectScore = E.Collection.Score
+                  st.NextLevel = nextLvl
+                  st.NextLevelScore = (nextRow and nextRow.Score) or E.Collection.NextScore or E.Collection.Score
+                  st.SeasonLevel = E.Collection.Level
+                  st.SeasonCollectScore = E.Collection.Score
+                elseif E.OrigCollect.st_level ~= nil then
+                  st.Level = E.OrigCollect.st_level
+                  st.CollectScore = E.OrigCollect.st_score
+                  st.NextLevel = E.OrigCollect.st_next_lvl
+                  st.NextLevelScore = E.OrigCollect.st_next_score
+                  st.SeasonLevel = E.OrigCollect.st_s_lvl
+                  st.SeasonCollectScore = E.OrigCollect.st_s_score
+                end
+              end
+            end
+          end
           function E.RefreshCollection()
             syncCollectionConfig()
-            if not collectionActive() then
-              return
-            end
             local B = _G.XThrlenBypassLifecycle
-            if not B or type(B.InstallOnce) ~= 'function' then
-              return
-            end
             local mm = rawget(_G, 'ModuleManager')
             local cfg = mm and mm.LobbyModuleConfig
+            local activeMod = nil
             if cfg and cfg.collect_module and type(mm.GetModule) == 'function' then
               local ok, module = pcall(mm.GetModule, cfg.collect_module)
-              if ok then
-                E.PatchCollection(module)
+              if ok and type(module) == 'table' then
+                activeMod = module
+                if collectionActive() and B and type(B.InstallOnce) == 'function' then
+                  E.PatchCollection(module)
+                end
               end
             end
             local known = package.loaded['GameLua.Mod.Lobby.Base.Collect.logic.collect_module']
             if known then
-              E.PatchCollection(known.__inner_impl or known)
+              local impl = known.__inner_impl or known
+              activeMod = activeMod or impl
+              if collectionActive() and B and type(B.InstallOnce) == 'function' then
+                E.PatchCollection(impl)
+              end
+            end
+            syncLiveCollectData(activeMod)
+            if not collectionActive() then
+              return
+            end
+            if not B or type(B.InstallOnce) ~= 'function' then
+              return
             end
             for _, spec in ipairs(collectionViews) do
               local module = package.loaded[spec[1]]
@@ -66380,6 +67416,38 @@ true,
                 end
               end
             end
+            pcall(function()
+              local roadMod = package.loaded['GameLua.Mod.Lobby.Split.Collect.umg.Road.Collect_Road_UIBP']
+              local roadImpl = roadMod and (roadMod.__inner_impl or roadMod)
+              if roadImpl then
+                for _, fnName in ipairs({ 'UpdateUI', 'ShowCollect', 'ShowSeasonCollect' }) do
+                  if type(roadImpl[fnName]) == 'function' then
+                    local installed = B.InstallOnce(roadImpl, fnName, function(original)
+                      return function(selfObj, ...)
+                        syncCollectionConfig()
+                        syncLiveCollectData(activeMod)
+                        return original(selfObj, ...)
+                      end
+                    end)
+                    if installed and roadMod ~= roadImpl then
+                      rawset(roadMod, fnName, roadImpl[fnName])
+                    end
+                  end
+                end
+              end
+            end)
+            pcall(function()
+              if UIManager and UIManager.UI_Config and UIManager.UI_Config.roleinfo_main and UIManager.GetUI then
+                local rm = UIManager.GetUI(UIManager.UI_Config.roleinfo_main)
+                local cur = rm and rm.nCurPageUI
+                local rd = _G.DataMgr and _G.DataMgr.roleData
+                if cur and cur._moduleName == 'client.slua.umg.PersonSpace.Lobby_RoleInfo_Segment180_UIBP' and cur.UpdateCollectTitle and rd and rd.uid then
+                  pcall(cur.UpdateCollectTitle, cur, E.Collection.Score, rd.uid)
+                elseif cur and cur.UpdateUI and cur._moduleName and cur._moduleName:match('Collect_Road') then
+                  pcall(cur.UpdateUI, cur)
+                end
+              end
+            end)
           end
           function E.SetPet(id)
             id = tonumber(id)
