@@ -10240,6 +10240,37 @@ end -- ================================================================
       end
     end)
   end
+  _G._RN_off, _G._RN_lastRaw, _G._RN_last = 0, nil, 0
+  function _G.RealNow()
+    local GS = _G._RealNow_GS
+    if GS == nil then
+      GS = import("GameplayStatics") or false;
+      _G._RealNow_GS = GS
+    end
+    local t = nil
+    if GS then
+      local w = slua.getWorld()
+      if w then
+        local ok, v = pcall(GS.GetRealTimeSeconds, w)
+        if ok and type(v) == "number" then
+          t = v
+        end
+      end
+    end
+    if not t then
+      t = os.clock()
+    end
+    if _G._RN_lastRaw and t < _G._RN_lastRaw - 0.5 then
+      _G._RN_off = _G._RN_last - t + 0.001
+    end
+    _G._RN_lastRaw = t
+    local v = t + _G._RN_off
+    if v < _G._RN_last then
+      v = _G._RN_last
+    end
+    _G._RN_last = v
+    return v
+  end
   local PlayerMapMarker = {
     _ProtectedWidgetStrs = {},
     InitESPCanvas = function() return false end,
