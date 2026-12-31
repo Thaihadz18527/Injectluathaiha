@@ -1,12 +1,23 @@
 #!/system/bin/sh
-# Auto-fetch latest Lua from GitHub, launch PUBGM VNG (com.vng.pubgmobile), and inject libluapak_bypass.so
+# Portable launcher & injector for PUBGM VNG (com.vng.pubgmobile)
+# Works from any directory (no dependency on /data/user/0/com.agy).
+
 PKG="com.vng.pubgmobile"
-PROJECT_DIR="/data/user/0/com.agy/files/Project/LuaPak"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 PAKS_DIR="/storage/emulated/0/Android/data/${PKG}/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/puffer_temp"
-API_RAW_URL="https://api.github.com/repos/Thaihadz18527/Injectluathaiha/contents/payload.pak?ref=main"
-RAW_URL="https://raw.githubusercontent.com/Thaihadz18527/Injectluathaiha/main/payload.pak"
+
+GH_OWNER_REPO="Thaihadz18527/Injectluathaiha"
+GH_BRANCH="main"
+API_BASE="https://api.github.com/repos/${GH_OWNER_REPO}/contents"
+RAW_BASE="https://raw.githubusercontent.com/${GH_OWNER_REPO}/${GH_BRANCH}"
+API_RAW_URL="${API_BASE}/payload.pak?ref=${GH_BRANCH}"
+RAW_URL="${RAW_BASE}/payload.pak"
 
 APK_PATH=$(pm path "${PKG}" | head -n 1 | sed 's/^package://')
+if [ -z "${APK_PATH}" ]; then
+    echo "[-] Package ${PKG} not found"
+    exit 1
+fi
 APP_DIR=$(dirname "${APK_PATH}")
 LIB_DIR="${APP_DIR}/lib/arm64"
 APP_UID=$(stat -c '%u' "/data/user/0/${PKG}" 2>/dev/null || echo 10466)
@@ -15,12 +26,74 @@ CACHE_DIR="/data/user/0/${PKG}/cache"
 BYPASS_SO="${CACHE_DIR}/libluapak_bypass.so"
 PAYLOAD_CACHE="${APP_FILES}/luapak_payload.pak"
 LEGACY_PLAIN_CACHE="${APP_FILES}/luapak_payload.lua"
+WORK_TMP="/data/local/tmp/luapak_run"
+INJECT_BIN="${WORK_TMP}/luapak_inject"
 
 LOCAL_MODE=0
 if [ "${1:-}" = "--local" ]; then
     LOCAL_MODE=1
 fi
 LOCAL_FLAG="${APP_FILES}/luapak_local_override"
+
+# Locate curl across standard Android, Termux, and AGY environments
+CURL_BIN=""
+CURL_LD=""
+for cand in "$(command -v curl 2>/dev/null)" \
+            "/data/data/com.termux/files/usr/bin/curl" \
+            "/data/user/0/com.agy/files/usr/bin/curl" \
+            "/system/bin/curl"; do
+    if [ -n "${cand}" ] && [ -x "${cand}" ]; then
+        CURL_BIN="${cand}"
+        cand_lib="$(dirname "$(dirname "${cand}")")/lib"
+        if [ -d "${cand_lib}" ]; then
+            CURL_LD="${cand_lib}"
+        fi
+        break
+    fi
+done
+
+# Locate python3 (only needed for --local packing from payload.lua)
+PYTHON_BIN=""
+PYTHON_LD=""
+for cand in "$(command -v python3 2>/dev/null)" \
+            "/data/data/com.termux/files/usr/bin/python3" \
+            "/data/user/0/com.agy/files/usr/bin/python3"; do
+    if [ -n "${cand}" ] && [ -x "${cand}" ]; then
+        PYTHON_BIN="${cand}"
+        cand_lib="$(dirname "$(dirname "${cand}")")/lib"
+        if [ -d "${cand_lib}" ]; then
+            PYTHON_LD="${cand_lib}"
+        fi
+        break
+    fi
+done
+
+fetch_url() {
+    url="$1"
+    out="$2"
+    hdr="${3:-}"
+    if [ -z "${CURL_BIN}" ]; then
+        return 1
+    fi
+    if [ -n "${hdr}" ]; then
+        LD_LIBRARY_PATH="${CURL_LD}" "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 \
+            -H "${hdr}" -H "User-Agent: LuaPak/2.0" "${url}" -o "${out}"
+    else
+        LD_LIBRARY_PATH="${CURL_LD}" "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 \
+            -H "Cache-Control: no-cache" "${url}" -o "${out}"
+    fi
+}
+
+find_local_asset() {
+    name="$1"
+    for p in "${SCRIPT_DIR}/${name}" "${SCRIPT_DIR}/output/${name}"; do
+        if [ -s "${p}" ]; then
+            echo "${p}"
+            return 0
+        fi
+    done
+    return 1
+}
 
 echo "[*] Stopping ${PKG}..."
 am force-stop "${PKG}"
@@ -30,46 +103,78 @@ rm -f "${CACHE_DIR}"/libprobe*.so
 rm -f "${LIB_DIR}/libluapak_bypass.so"
 rm -f "${LOCAL_FLAG}" "${LEGACY_PLAIN_CACHE}"
 
-mkdir -p "${APP_FILES}"
-if [ "${LOCAL_MODE}" -eq 1 ] && [ -s "${PROJECT_DIR}/payload.lua" ]; then
-    echo "[*] Packing local payload.lua -> output/payload.pak..."
-    PYTHON_BIN="/data/user/0/com.agy/files/usr/bin/python3"
-    if [ ! -x "${PYTHON_BIN}" ]; then PYTHON_BIN="python3"; fi
-    LD_LIBRARY_PATH="/data/user/0/com.agy/files/usr/lib" "${PYTHON_BIN}" "${PROJECT_DIR}/pack_payload.py" "${PROJECT_DIR}/payload.lua" "${PROJECT_DIR}/output/payload.pak"
-    cp "${PROJECT_DIR}/output/payload.pak" "${PAYLOAD_CACHE}"
-    touch "${LOCAL_FLAG}"
-    chmod 644 "${PAYLOAD_CACHE}" "${LOCAL_FLAG}"
-    chown "${APP_UID}:${APP_UID}" "${PAYLOAD_CACHE}" "${LOCAL_FLAG}" 2>/dev/null || true
-    chcon u:object_r:app_data_file:s0 "${PAYLOAD_CACHE}" "${LOCAL_FLAG}" 2>/dev/null || true
-    echo "[+] Copied local encrypted pak: $(wc -c < "${PAYLOAD_CACHE}") bytes"
+mkdir -p "${APP_FILES}" "${CACHE_DIR}" "${WORK_TMP}"
+
+if [ "${LOCAL_MODE}" -eq 1 ]; then
+    LOCAL_LUA=$(find_local_asset "payload.lua" || true)
+    LOCAL_PAK=$(find_local_asset "payload.pak" || true)
+    if [ -n "${LOCAL_LUA}" ] && [ -n "${PYTHON_BIN}" ] && [ -s "${SCRIPT_DIR}/pack_payload.py" ]; then
+        echo "[*] Packing local payload.lua -> output/payload.pak..."
+        LD_LIBRARY_PATH="${PYTHON_LD}" "${PYTHON_BIN}" "${SCRIPT_DIR}/pack_payload.py" "${LOCAL_LUA}" "${SCRIPT_DIR}/output/payload.pak"
+        LOCAL_PAK="${SCRIPT_DIR}/output/payload.pak"
+    fi
+    if [ -n "${LOCAL_PAK}" ] && [ -s "${LOCAL_PAK}" ]; then
+        cp "${LOCAL_PAK}" "${PAYLOAD_CACHE}"
+        touch "${LOCAL_FLAG}"
+        chmod 644 "${PAYLOAD_CACHE}" "${LOCAL_FLAG}"
+        chown "${APP_UID}:${APP_UID}" "${PAYLOAD_CACHE}" "${LOCAL_FLAG}" 2>/dev/null || true
+        chcon u:object_r:app_data_file:s0 "${PAYLOAD_CACHE}" "${LOCAL_FLAG}" 2>/dev/null || true
+        echo "[+] Copied local encrypted pak: $(wc -c < "${PAYLOAD_CACHE}") bytes"
+    else
+        echo "[-] --local requested but no local payload.pak or packable payload.lua found"
+        exit 1
+    fi
 else
     echo "[*] Syncing latest payload.pak from GitHub..."
-    CURL_BIN="/data/user/0/com.agy/files/usr/bin/curl"
-    if [ -x "${CURL_BIN}" ]; then
-        if LD_LIBRARY_PATH="/data/user/0/com.agy/files/usr/lib" "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 -H "Accept: application/vnd.github.raw+json" -H "User-Agent: LuaPak/2.0" "${API_RAW_URL}" -o "${PAYLOAD_CACHE}.tmp" && [ -s "${PAYLOAD_CACHE}.tmp" ]; then
-            mv "${PAYLOAD_CACHE}.tmp" "${PAYLOAD_CACHE}"
-            chmod 644 "${PAYLOAD_CACHE}"
-            chown "${APP_UID}:${APP_UID}" "${PAYLOAD_CACHE}" 2>/dev/null || true
-            chcon u:object_r:app_data_file:s0 "${PAYLOAD_CACHE}" 2>/dev/null || true
-            echo "[+] Updated local pak cache: $(wc -c < "${PAYLOAD_CACHE}") bytes"
-        elif LD_LIBRARY_PATH="/data/user/0/com.agy/files/usr/lib" "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 -H "Cache-Control: no-cache" "${RAW_URL}" -o "${PAYLOAD_CACHE}.tmp" && [ -s "${PAYLOAD_CACHE}.tmp" ]; then
-            mv "${PAYLOAD_CACHE}.tmp" "${PAYLOAD_CACHE}"
-            chmod 644 "${PAYLOAD_CACHE}"
-            chown "${APP_UID}:${APP_UID}" "${PAYLOAD_CACHE}" 2>/dev/null || true
-            chcon u:object_r:app_data_file:s0 "${PAYLOAD_CACHE}" 2>/dev/null || true
-            echo "[+] Updated local pak cache: $(wc -c < "${PAYLOAD_CACHE}") bytes"
-        else
-            rm -f "${PAYLOAD_CACHE}.tmp"
-            echo "[!] Pre-fetch skipped/failed (libluapak_bypass.so will fetch online via JNI)"
-        fi
+    if fetch_url "${API_RAW_URL}" "${PAYLOAD_CACHE}.tmp" "Accept: application/vnd.github.raw+json" && [ -s "${PAYLOAD_CACHE}.tmp" ]; then
+        mv "${PAYLOAD_CACHE}.tmp" "${PAYLOAD_CACHE}"
+        chmod 644 "${PAYLOAD_CACHE}"
+        chown "${APP_UID}:${APP_UID}" "${PAYLOAD_CACHE}" 2>/dev/null || true
+        chcon u:object_r:app_data_file:s0 "${PAYLOAD_CACHE}" 2>/dev/null || true
+        echo "[+] Updated local pak cache: $(wc -c < "${PAYLOAD_CACHE}") bytes"
+    elif fetch_url "${RAW_URL}" "${PAYLOAD_CACHE}.tmp" "" && [ -s "${PAYLOAD_CACHE}.tmp" ]; then
+        mv "${PAYLOAD_CACHE}.tmp" "${PAYLOAD_CACHE}"
+        chmod 644 "${PAYLOAD_CACHE}"
+        chown "${APP_UID}:${APP_UID}" "${PAYLOAD_CACHE}" 2>/dev/null || true
+        chcon u:object_r:app_data_file:s0 "${PAYLOAD_CACHE}" 2>/dev/null || true
+        echo "[+] Updated local pak cache: $(wc -c < "${PAYLOAD_CACHE}") bytes"
+    else
+        rm -f "${PAYLOAD_CACHE}.tmp"
+        echo "[!] Pre-fetch skipped/failed (libluapak_bypass.so will fetch online via JNI)"
     fi
 fi
 
-mkdir -p "${CACHE_DIR}"
-cp "${PROJECT_DIR}/output/libluapak_bypass.so" "${BYPASS_SO}"
+# Resolve libluapak_bypass.so (local first, else download from GitHub)
+SRC_SO=$(find_local_asset "libluapak_bypass.so" || true)
+if [ -z "${SRC_SO}" ]; then
+    echo "[*] Fetching libluapak_bypass.so from GitHub..."
+    if fetch_url "${RAW_BASE}/libluapak_bypass.so" "${WORK_TMP}/libluapak_bypass.so" ""; then
+        SRC_SO="${WORK_TMP}/libluapak_bypass.so"
+    else
+        echo "[-] Missing libluapak_bypass.so and download failed"
+        exit 1
+    fi
+fi
+cp "${SRC_SO}" "${BYPASS_SO}"
 chmod 755 "${BYPASS_SO}"
 chown "${APP_UID}:${APP_UID}" "${BYPASS_SO}" 2>/dev/null || true
 chcon u:object_r:app_data_file:s0 "${BYPASS_SO}" 2>/dev/null || true
+
+# Resolve luapak_inject (copy to /data/local/tmp so it works even if script is on noexec /sdcard)
+SRC_INJ=$(find_local_asset "luapak_inject" || true)
+if [ -z "${SRC_INJ}" ]; then
+    echo "[*] Fetching luapak_inject from GitHub..."
+    if fetch_url "${RAW_BASE}/luapak_inject" "${INJECT_BIN}" ""; then
+        SRC_INJ="${INJECT_BIN}"
+    else
+        echo "[-] Missing luapak_inject and download failed"
+        exit 1
+    fi
+fi
+if [ "${SRC_INJ}" != "${INJECT_BIN}" ]; then
+    cp "${SRC_INJ}" "${INJECT_BIN}"
+fi
+chmod 755 "${INJECT_BIN}"
 
 echo "[*] Launching ${PKG}..."
 am start -n "${PKG}/com.epicgames.ue4.SplashActivity" >/dev/null 2>&1
@@ -80,7 +185,7 @@ while [ $i -lt 100 ]; do
     PID=$(pidof "${PKG}")
     if [ -n "${PID}" ] && grep -q "libanogs.so" "/proc/${PID}/maps" 2>/dev/null; then
         echo "[*] Found PID=${PID}, injecting..."
-        "${PROJECT_DIR}/output/luapak_inject" "${PID}" "${BYPASS_SO}"
+        "${INJECT_BIN}" "${PID}" "${BYPASS_SO}"
         sleep 2
         if [ -f "${APP_FILES}/luapak_anogs.log" ]; then
             echo "[+] Bypass + LuaInject log:"
