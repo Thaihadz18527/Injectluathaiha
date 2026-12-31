@@ -1,9 +1,151 @@
 #!/system/bin/sh
-# Portable launcher & injector for PUBGM VNG (com.vng.pubgmobile)
+# Portable launcher & injector for PUBGM (VNG / GL / KR / TW / BGMI)
 # Works from any directory (no dependency on /data/user/0/com.agy).
 
-PKG="com.vng.pubgmobile"
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+
+LOCAL_MODE=0
+NO_BYPASS_MODE=0
+REQ_SERVER=""
+for arg in "$@"; do
+    case "${arg}" in
+        --local) LOCAL_MODE=1 ;;
+        --no-bypass) NO_BYPASS_MODE=1 ;;
+        --pkg=*) REQ_SERVER="${arg#--pkg=}" ;;
+        --server=*) REQ_SERVER="${arg#--server=}" ;;
+    esac
+done
+
+# Supported PUBGM servers (package:label)
+SUPPORTED_SERVERS="com.vng.pubgmobile:VNG
+com.tencent.ig:GL
+com.pubg.krmobile:KR
+com.rekoo.pubgm:TW
+com.pubg.imobile:BGMI"
+
+echo "[*] Checking installed PUBGM servers..."
+INSTALLED_LIST=$(pm list packages 2>/dev/null || true)
+
+FOUND_SERVERS=""
+FOUND_COUNT=0
+FIRST_PKG=""
+FIRST_LABEL=""
+
+OLD_IFS="${IFS}"
+IFS='
+'
+for entry in ${SUPPORTED_SERVERS}; do
+    cand_pkg="${entry%%:*}"
+    cand_label="${entry#*:}"
+    is_installed=0
+    if [ -n "${INSTALLED_LIST}" ]; then
+        if printf '%s\n' "${INSTALLED_LIST}" | grep -qx "package:${cand_pkg}"; then
+            is_installed=1
+        fi
+    else
+        if pm path "${cand_pkg}" >/dev/null 2>&1; then
+            is_installed=1
+        fi
+    fi
+
+    if [ "${is_installed}" -eq 1 ]; then
+        FOUND_COUNT=$((FOUND_COUNT + 1))
+        if [ "${FOUND_COUNT}" -eq 1 ]; then
+            FIRST_PKG="${cand_pkg}"
+            FIRST_LABEL="${cand_label}"
+            FOUND_SERVERS="${entry}"
+        else
+            FOUND_SERVERS="${FOUND_SERVERS}
+${entry}"
+        fi
+    fi
+done
+IFS="${OLD_IFS}"
+
+PKG=""
+SERVER_LABEL=""
+
+if [ "${FOUND_COUNT}" -eq 0 ]; then
+    echo "[-] No supported PUBGM server found (VNG/GL/KR/TW/BGMI)."
+    exit 1
+elif [ "${FOUND_COUNT}" -eq 1 ]; then
+    PKG="${FIRST_PKG}"
+    SERVER_LABEL="${FIRST_LABEL}"
+    echo "[*] Auto-selected server: ${SERVER_LABEL} (${PKG})"
+else
+    if [ -n "${REQ_SERVER}" ]; then
+        req_upper=$(printf '%s' "${REQ_SERVER}" | tr '[:lower:]' '[:upper:]')
+        OLD_IFS="${IFS}"
+        IFS='
+'
+        for entry in ${FOUND_SERVERS}; do
+            cand_pkg="${entry%%:*}"
+            cand_label="${entry#*:}"
+            if [ "${REQ_SERVER}" = "${cand_pkg}" ] || [ "${req_upper}" = "${cand_label}" ]; then
+                PKG="${cand_pkg}"
+                SERVER_LABEL="${cand_label}"
+                break
+            fi
+        done
+        IFS="${OLD_IFS}"
+        if [ -n "${PKG}" ]; then
+            echo "[*] Selected server from argument: ${SERVER_LABEL} (${PKG})"
+        else
+            echo "[!] Requested server '${REQ_SERVER}' is not installed."
+        fi
+    fi
+
+    if [ -z "${PKG}" ]; then
+        echo "[*] Detected ${FOUND_COUNT} PUBGM servers:"
+        idx=1
+        OLD_IFS="${IFS}"
+        IFS='
+'
+        for entry in ${FOUND_SERVERS}; do
+            cand_pkg="${entry%%:*}"
+            cand_label="${entry#*:}"
+            echo "    ${idx}) ${cand_label} (${cand_pkg})"
+            idx=$((idx + 1))
+        done
+        IFS="${OLD_IFS}"
+
+        while true; do
+            printf "Select server [1-%d]: " "${FOUND_COUNT}"
+            if ! read -r choice; then
+                echo ""
+                echo "[-] No selection made."
+                exit 1
+            fi
+            case "${choice}" in
+                ''|*[!0-9]*)
+                    echo "[-] Invalid choice. Enter a number from 1 to ${FOUND_COUNT}."
+                    continue
+                    ;;
+            esac
+            if [ "${choice}" -lt 1 ] || [ "${choice}" -gt "${FOUND_COUNT}" ]; then
+                echo "[-] Out of range. Enter a number from 1 to ${FOUND_COUNT}."
+                continue
+            fi
+
+            idx=1
+            OLD_IFS="${IFS}"
+            IFS='
+'
+            for entry in ${FOUND_SERVERS}; do
+                if [ "${idx}" -eq "${choice}" ]; then
+                    PKG="${entry%%:*}"
+                    SERVER_LABEL="${entry#*:}"
+                    break
+                fi
+                idx=$((idx + 1))
+            done
+            IFS="${OLD_IFS}"
+            break
+        done
+        echo "[*] Selected server: ${SERVER_LABEL} (${PKG})"
+    fi
+fi
+
 PAKS_DIR="/storage/emulated/0/Android/data/${PKG}/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Paks/puffer_temp"
 
 GH_OWNER_REPO="Thaihadz18527/Injectluathaiha"
@@ -29,14 +171,6 @@ LEGACY_PLAIN_CACHE="${APP_FILES}/luapak_payload.lua"
 WORK_TMP="/data/local/tmp/luapak_run"
 INJECT_BIN="${WORK_TMP}/luapak_inject"
 
-LOCAL_MODE=0
-NO_BYPASS_MODE=0
-for arg in "$@"; do
-    case "${arg}" in
-        --local) LOCAL_MODE=1 ;;
-        --no-bypass) NO_BYPASS_MODE=1 ;;
-    esac
-done
 LOCAL_FLAG="${APP_FILES}/luapak_local_override"
 NO_BYPASS_FLAG="${APP_FILES}/luapak_no_bypass"
 
