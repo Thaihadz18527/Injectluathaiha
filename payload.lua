@@ -49,6 +49,27 @@ end -- ================================================================
   _G.XThrlenPayloadBuild = 'srchub_v209_feedback_rank_source_r13'
   _G.XThrlenBootStamp = tostring(os.time and os.time() or 0) .. '-' .. tostring(math.floor(((os.clock and os.clock() or 0) * 1000) % 100000))
   _G.XThrlenPublicNoLogs = true
+
+  do
+    local logPath = '/storage/emulated/0/Download/xarg_skin_debug.log'
+    local seen = {}
+    local f0 = io.open(logPath, 'w')
+    if f0 then
+      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.0.7\n')
+      f0:close()
+    end
+    function _G.XThrlenDiagLog(tag, msg, once)
+      local key = tostring(tag) .. ':' .. tostring(msg)
+      if once and seen[key] then return end
+      seen[key] = true
+      local f = io.open(logPath, 'a')
+      if f then
+        f:write(string.format('[%.2f][%s] %s\n', os.clock and os.clock() or 0, tostring(tag), tostring(msg)))
+        f:close()
+      end
+    end
+  end
+
   do
     local old = rawget(_G, 'XThrlenRuntimeGuard')
     if old and old.StopAll then
@@ -59,8 +80,12 @@ end -- ================================================================
       Build = 'runtime_guard_v2_no_logs'
     }
     _G.XThrlenRuntimeGuard = R
-    function R.Call(_, fn, ...)
-      return pcall(fn, ...)
+    function R.Call(tag, fn, ...)
+      local ok, r1, r2 = pcall(fn, ...)
+      if not ok and _G.XThrlenDiagLog then
+        _G.XThrlenDiagLog('GUARD_ERR:' .. tostring(tag), tostring(r1), true)
+      end
+      return ok, r1, r2
     end
     function R.Stop(key)
       local state = R.Loops[key];
@@ -13569,6 +13594,7 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
         outfit.GloveADSState = nil
       end
     end
+    if _G.XThrlenDiagLog then _G.XThrlenDiagLog('MainLoop', 'ModSkin=' .. tostring(_G.MWConfig and _G.MWConfig.ModSkin) .. ' NM.Mode=' .. tostring(_G.XThrlenNeonMenus and _G.XThrlenNeonMenus.Mode()) .. ' Startup=' .. tostring(_G.AddOutfit and _G.AddOutfit.Startup and _G.AddOutfit.Startup.Status), true) end
     ShowMWVIPMenu()
     if skinOn and _G.MWConfig.SkinDeadBox and _G.DeadBox_TemperRequest and (_G.NeedCheckDeadBoxTimer or 0) > 0 then
       pcall(_G.DeadBox_TemperRequest, pc)
@@ -33528,7 +33554,7 @@ true,
       return F.repairLobbySelectedInstances(entity)
     end
     local ok, result = pcall(F.injectAll, entity)
-    F.LobbyInjectError = not ok and tostring(result) or nil
+    F.LobbyInjectError = not ok and tostring(result) or nil; if _G.XThrlenDiagLog then _G.XThrlenDiagLog('InjectAll', 'ok=' .. tostring(ok) .. ' res=' .. tostring(result), true) end
     return ok and result == true
   end
   function F.onModSkinChanged(enabled)
@@ -40948,7 +40974,7 @@ true,
       end
       mark('running')
       local started, reason = pcall(F.start)
-      state.Error = not started and tostring(reason) or nil mark(started and 'ready' or 'failed', state.Error)
+      state.Error = not started and tostring(reason) or nil; if _G.XThrlenDiagLog then _G.XThrlenDiagLog('OutfitStartup', (started and 'ready' or ('failed: ' .. tostring(reason))), true) end; mark(started and 'ready' or 'failed', state.Error)
       _G.XThrlenRuntimeGuard.Stop('OutfitStartup')
     end
     mark('waiting')
