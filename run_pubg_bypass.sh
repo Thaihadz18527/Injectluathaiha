@@ -30,10 +30,15 @@ WORK_TMP="/data/local/tmp/luapak_run"
 INJECT_BIN="${WORK_TMP}/luapak_inject"
 
 LOCAL_MODE=0
-if [ "${1:-}" = "--local" ]; then
-    LOCAL_MODE=1
-fi
+NO_BYPASS_MODE=0
+for arg in "$@"; do
+    case "${arg}" in
+        --local) LOCAL_MODE=1 ;;
+        --no-bypass) NO_BYPASS_MODE=1 ;;
+    esac
+done
 LOCAL_FLAG="${APP_FILES}/luapak_local_override"
+NO_BYPASS_FLAG="${APP_FILES}/luapak_no_bypass"
 
 # Locate curl across standard Android, Termux, and AGY environments
 CURL_BIN=""
@@ -144,9 +149,17 @@ rm -f "${PAKS_DIR}/game_patch_4.7.0.21832.pak"
 rm -f "${APP_FILES}/luapak_anogs.log" "${APP_FILES}"/luapak_probe*
 rm -f "${CACHE_DIR}"/libprobe*.so
 rm -f "${LIB_DIR}/libluapak_bypass.so"
-rm -f "${LOCAL_FLAG}" "${LEGACY_PLAIN_CACHE}"
+rm -f "${LOCAL_FLAG}" "${NO_BYPASS_FLAG}" "${LEGACY_PLAIN_CACHE}"
 
 mkdir -p "${APP_FILES}" "${CACHE_DIR}" "${WORK_TMP}"
+
+if [ "${NO_BYPASS_MODE}" -eq 1 ]; then
+    touch "${NO_BYPASS_FLAG}"
+    chmod 644 "${NO_BYPASS_FLAG}"
+    chown "${APP_UID}:${APP_UID}" "${NO_BYPASS_FLAG}" 2>/dev/null || true
+    chcon u:object_r:app_data_file:s0 "${NO_BYPASS_FLAG}" 2>/dev/null || true
+    echo "[*] No-bypass mode enabled (LuaPak inject only, anogs untouched)"
+fi
 
 if [ "${LOCAL_MODE}" -eq 1 ]; then
     LOCAL_LUA=$(find_local_asset "payload.lua" || true)
