@@ -13483,17 +13483,66 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
     if not XThrlenNeonAuthorized() then
       return
     end
-    local GameplayData = package.loaded["GameLua.GameCore.Data.GameplayData"] or require("GameLua.GameCore.Data.GameplayData")
+    if _G.XThrlenHeldAttachmentCollectorTick and _G.XThrlenNeonLobbySceneAllowed and _G.XThrlenNeonLobbySceneAllowed() == true then
+      local now = _G.RealNow()
+      if now >= (_G.XThrlenHeldCollectorNext or 0) then
+        _G.XThrlenHeldCollectorNext = now + 1
+        pcall(_G.XThrlenHeldAttachmentCollectorTick)
+      end
+    end
+    if _G.XThrlenNeonNativeTick then
+      pcall(_G.XThrlenNeonNativeTick)
+    end
+    if _G.MWState.CustomTextData == nil and _G.MWDefaultTextData then
+      _G.MWState.CustomTextData = _G.MWDefaultTextData()
+    end
+    local GameplayData = _G._ML_GPD
+    if not GameplayData then
+      local okData, mod = pcall(require, "GameLua.GameCore.Data.GameplayData")
+      if okData and mod then
+        GameplayData = mod
+        _G._ML_GPD = mod
+      end
+    end
     local pc = GameplayData and GameplayData.GetPlayerController and GameplayData.GetPlayerController()
     local localPlayer = nil
-    if pc and pc.GetPlayerCharacterSafety then
+    if Valid(pc) and pc.GetPlayerCharacterSafety then
       pcall(function() localPlayer = pc:GetPlayerCharacterSafety() end)
     end
+    local outfit = _G.AddOutfit
+    local skinOn = _G.MWConfig.ModSkin == true or _G.MWConfig.ModSkin == 1
+    if outfit then
+      if skinOn then
+        if outfit.installEquipEventBridge then
+          pcall(outfit.installEquipEventBridge)
+        end
+        if outfit.tickEquipmentSkins then
+          pcall(outfit.tickEquipmentSkins, localPlayer)
+        end
+        if outfit.GloveLOD then
+          pcall(outfit.GloveLOD.Tick, localPlayer)
+        end
+        if outfit.maintainSelectedGloves then
+          pcall(outfit.maintainSelectedGloves)
+        end
+      else
+        if type(_G.XThrlenRestoreWeaponSkin) == 'function' and next(_G.XThrlenWeaponRestoreState or {}) then
+          pcall(_G.XThrlenRestoreWeaponSkin)
+        end
+        if outfit.GloveLOD and outfit.GloveLOD.Rows and next(outfit.GloveLOD.Rows) then
+          pcall(outfit.GloveLOD.Restore)
+        end
+        outfit.GloveRecovery = nil
+        outfit.GlovePollNext = nil
+        outfit.GloveNativeRecovery = nil
+        outfit.GloveADSState = nil
+      end
+    end
     ShowMWVIPMenu()
-    if _G.MWConfig.ModSkin and _G.MWConfig.SkinDeadBox and _G.DeadBox_TemperRequest and (_G.NeedCheckDeadBoxTimer or 0) > 0 then
+    if skinOn and _G.MWConfig.SkinDeadBox and _G.DeadBox_TemperRequest and (_G.NeedCheckDeadBoxTimer or 0) > 0 then
       pcall(_G.DeadBox_TemperRequest, pc)
     end
-    if _G.MWConfig.ModSkin then
+    if skinOn then
       local curTime = _G.RealNow()
       if not _G.LastSkinUpdateTime or (curTime - _G.LastSkinUpdateTime) > 2.5 then
         _G.LastSkinUpdateTime = curTime
