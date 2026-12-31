@@ -6,11 +6,13 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
 LOCAL_MODE=0
 NO_BYPASS_MODE=0
+LOGS_MODE=0
 REQ_SERVER=""
 for arg in "$@"; do
     case "${arg}" in
         --local) LOCAL_MODE=1 ;;
         --no-bypass) NO_BYPASS_MODE=1 ;;
+        --logs) LOGS_MODE=1 ;;
         --pkg=*) REQ_SERVER="${arg#--pkg=}" ;;
         --server=*) REQ_SERVER="${arg#--server=}" ;;
     esac
@@ -277,10 +279,26 @@ find_local_asset() {
     return 1
 }
 
+if [ "${LOGS_MODE}" -eq 1 ]; then
+    BAN_TRACE="/storage/emulated/0/Android/data/${PKG}/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/luapak_ban_trace.log"
+    for lf in "${APP_FILES}/luapak_anogs.log" "${APP_FILES}/luapak_anogs.prev.log" "${BAN_TRACE}"; do
+        echo "=== ${lf} ==="
+        if [ -f "${lf}" ]; then
+            tail -n 120 "${lf}"
+        else
+            echo "(not found)"
+        fi
+    done
+    exit 0
+fi
+
 echo "[*] Stopping ${PKG}..."
 am force-stop "${PKG}"
 rm -f "${PAKS_DIR}/game_patch_4.7.0.21832.pak"
-rm -f "${APP_FILES}/luapak_anogs.log" "${APP_FILES}"/luapak_probe*
+if [ -f "${APP_FILES}/luapak_anogs.log" ]; then
+    mv -f "${APP_FILES}/luapak_anogs.log" "${APP_FILES}/luapak_anogs.prev.log"
+fi
+rm -f "${APP_FILES}"/luapak_probe*
 rm -f "${CACHE_DIR}"/libprobe*.so
 rm -f "${LIB_DIR}/libluapak_bypass.so"
 rm -f "${LOCAL_FLAG}" "${NO_BYPASS_FLAG}" "${LEGACY_PLAIN_CACHE}"
