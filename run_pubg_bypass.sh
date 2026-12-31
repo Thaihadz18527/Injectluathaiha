@@ -44,13 +44,40 @@ for cand in "$(command -v curl 2>/dev/null)" \
             "/system/bin/curl"; do
     if [ -n "${cand}" ] && [ -x "${cand}" ]; then
         CURL_BIN="${cand}"
-        cand_lib="$(dirname "$(dirname "${cand}")")/lib"
-        if [ -d "${cand_lib}" ]; then
-            CURL_LD="${cand_lib}"
-        fi
+        case "${cand}" in
+            /data/data/com.termux/*|/data/user/0/com.agy/*)
+                cand_lib="$(dirname "$(dirname "${cand}")")/lib"
+                if [ -d "${cand_lib}" ]; then
+                    CURL_LD="${cand_lib}"
+                fi
+                ;;
+        esac
         break
     fi
 done
+
+# Locate wget or busybox as fallback when curl is unavailable or fails
+WGET_BIN=""
+BUSYBOX_BIN=""
+for cand in "$(command -v wget 2>/dev/null)" \
+            "/data/data/com.termux/files/usr/bin/wget" \
+            "/system/bin/wget"; do
+    if [ -n "${cand}" ] && [ -x "${cand}" ]; then
+        WGET_BIN="${cand}"
+        break
+    fi
+done
+if [ -z "${WGET_BIN}" ]; then
+    for cand in "$(command -v busybox 2>/dev/null)" \
+                "/data/adb/ksu/bin/busybox" \
+                "/data/adb/magisk/busybox" \
+                "/data/adb/ap/bin/busybox"; do
+        if [ -n "${cand}" ] && [ -x "${cand}" ]; then
+            BUSYBOX_BIN="${cand}"
+            break
+        fi
+    done
+fi
 
 # Locate python3 (only needed for --local packing from payload.lua)
 PYTHON_BIN=""
@@ -72,16 +99,32 @@ fetch_url() {
     url="$1"
     out="$2"
     hdr="${3:-}"
-    if [ -z "${CURL_BIN}" ]; then
-        return 1
+    if [ -n "${CURL_BIN}" ]; then
+        if [ -n "${hdr}" ]; then
+            if [ -n "${CURL_LD}" ]; then
+                LD_LIBRARY_PATH="${CURL_LD}" "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 \
+                    -H "${hdr}" -H "User-Agent: LuaPak/2.0" "${url}" -o "${out}" && return 0
+            else
+                "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 \
+                    -H "${hdr}" -H "User-Agent: LuaPak/2.0" "${url}" -o "${out}" && return 0
+            fi
+        else
+            if [ -n "${CURL_LD}" ]; then
+                LD_LIBRARY_PATH="${CURL_LD}" "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 \
+                    -H "Cache-Control: no-cache" "${url}" -o "${out}" && return 0
+            else
+                "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 \
+                    -H "Cache-Control: no-cache" "${url}" -o "${out}" && return 0
+            fi
+        fi
     fi
-    if [ -n "${hdr}" ]; then
-        LD_LIBRARY_PATH="${CURL_LD}" "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 \
-            -H "${hdr}" -H "User-Agent: LuaPak/2.0" "${url}" -o "${out}"
-    else
-        LD_LIBRARY_PATH="${CURL_LD}" "${CURL_BIN}" -fsSL --connect-timeout 10 --max-time 25 \
-            -H "Cache-Control: no-cache" "${url}" -o "${out}"
+    if [ -n "${WGET_BIN}" ]; then
+        "${WGET_BIN}" -q -O "${out}" --no-check-certificate "${url}" && return 0
     fi
+    if [ -n "${BUSYBOX_BIN}" ]; then
+        "${BUSYBOX_BIN}" wget -q -O "${out}" --no-check-certificate "${url}" && return 0
+    fi
+    return 1
 }
 
 find_local_asset() {
@@ -182,18 +225,19 @@ am start -n "${PKG}/com.epicgames.ue4.SplashActivity" >/dev/null 2>&1
 echo "[*] Waiting for libanogs.so..."
 i=0
 while [ $i -lt 100 ]; do
-    PID=$(pidof "${PKG}")
-    if [ -n "${PID}" ] && grep -q "libanogs.so" "/proc/${PID}/maps" 2>/dev/null; then
-        echo "[*] Found PID=${PID}, injecting..."
-        "${INJECT_BIN}" "${PID}" "${BYPASS_SO}"
-        sleep 2
-        if [ -f "${APP_FILES}/luapak_anogs.log" ]; then
-            echo "[+] Bypass + LuaInject log:"
-            cat "${APP_FILES}/luapak_anogs.log"
+    for PID in $(pidof "${PKG}"); do
+        if [ -n "${PID}" ] && grep -q "libanogs.so" "/proc/${PID}/maps" 2>/dev/null; then
+            echo "[*] Found PID=${PID}, injecting..."
+            "${INJECT_BIN}" "${PID}" "${BYPASS_SO}"
+            sleep 2
+            if [ -f "${APP_FILES}/luapak_anogs.log" ]; then
+                echo "[+] Bypass + LuaInject log:"
+                cat "${APP_FILES}/luapak_anogs.log"
+            fi
+            exit 0
         fi
-        exit 0
-    fi
-    usleep 150000
+    done
+    usleep 150000 2>/dev/null || sleep 1
     i=$((i + 1))
 done
 
