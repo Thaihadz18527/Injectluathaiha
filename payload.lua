@@ -55,7 +55,7 @@ end -- ================================================================
     local seen = {}
     local f0 = io.open(logPath, 'w')
     if f0 then
-      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.0.7\n')
+      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.0.8\n')
       f0:close()
     end
     function _G.XThrlenDiagLog(tag, msg, once)
@@ -10295,6 +10295,38 @@ end -- ================================================================
     end
     _G._RN_last = v
     return v
+  end
+  do
+    local _MC = {}
+    function _G.XThrlenImp(name)
+      local v = _MC[name]
+      if v ~= nil then
+        return v
+      end
+      local ok, r = pcall(import, name)
+      if not ok then
+        return nil
+      end
+      if r ~= nil then
+        _MC[name] = r
+      end
+      return r
+    end
+    function _G.XThrlenReq(name)
+      local k = "" .. name
+      local v = _MC[k]
+      if v ~= nil then
+        return v
+      end
+      local ok, r = pcall(require, name)
+      if not ok then
+        return nil
+      end
+      if r ~= nil then
+        _MC[k] = r
+      end
+      return r
+    end
   end
   local PlayerMapMarker = {
     _ProtectedWidgetStrs = {},
