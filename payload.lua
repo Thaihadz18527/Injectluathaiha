@@ -55,7 +55,7 @@ end -- ================================================================
     local seen = {}
     local f0 = io.open(logPath, 'w')
     if f0 then
-      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.1.4\n')
+      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.1.5\n')
       f0:close()
     end
     function _G.XThrlenDiagLog(tag, msg, once)
@@ -921,33 +921,52 @@ end -- ================================================================
         end
       end)
     end
+    local _xthrlenHookedSet = setmetatable({}, { __mode = 'k' })
+    local _xthrlenWrappedMap = setmetatable({}, { __mode = 'k' })
+    local _xthrlenModScanCount = 0
     local function InitializeSkinBypass()
-      return pcall(function()
-        local dlog = _G.XThrlenDiagLog
-        local function logHook(name, hit, extra)
-          if dlog then
-            dlog('BYPASS_HOOK', name .. '=' .. (hit and 'HIT' or 'MISS') .. (extra and (' ' .. tostring(extra)) or ''), true)
-          end
+      local dlog = _G.XThrlenDiagLog
+      local function logHook(name, hit, extra)
+        if dlog then
+          dlog('BYPASS_HOOK', name .. '=' .. (hit and 'HIT' or 'MISS') .. (extra and (' ' .. tostring(extra)) or ''), true)
         end
-        local function wrapNop(tbl, fnName, tag)
-          local orig = tbl[fnName]
-          if type(orig) == 'function' and not (tbl._xthrlen_wrapped and tbl._xthrlen_wrapped[fnName]) then
-            tbl._xthrlen_wrapped = tbl._xthrlen_wrapped or {}
-            tbl._xthrlen_wrapped[fnName] = true
-            tbl[fnName] = function(...)
-              if dlog then
-                dlog('BYPASS_CALL', tostring(tag) .. '.' .. tostring(fnName), true)
-              end
-              return nil
+      end
+      local function safeStep(name, fn)
+        local ok, err = pcall(fn)
+        if not ok and dlog then
+          dlog('BYPASS_ERR', name .. '=' .. tostring(err), true)
+        end
+      end
+      local function wrapNop(tbl, fnName, tag)
+        local okRead, orig = pcall(function() return tbl[fnName] end)
+        if not okRead or type(orig) ~= 'function' then return false end
+        local w = _xthrlenWrappedMap[tbl]
+        if w and w[fnName] then return false end
+        local okWrite, werr = pcall(function()
+          tbl[fnName] = function(...)
+            if dlog then
+              dlog('BYPASS_CALL', tostring(tag) .. '.' .. tostring(fnName), true)
             end
-            return true
+            return nil
           end
+        end)
+        if not okWrite then
+          if dlog then dlog('BYPASS_ERR', tostring(tag) .. '.' .. tostring(fnName) .. ':' .. tostring(werr), true) end
           return false
         end
+        if not w then
+          w = {}
+          _xthrlenWrappedMap[tbl] = w
+        end
+        w[fnName] = true
+        return true
+      end
 
+      safeStep('puffer_tlog', function()
         local ptlog = package.loaded["client.slua.logic.download.report.puffer_tlog"]
         if ptlog then
-          if ptlog.ReportSkinError ~= nop then
+          if not _xthrlenHookedSet[ptlog] then
+            _xthrlenHookedSet[ptlog] = true
             ptlog.ReportEvent = nop
             ptlog.ReportDownloadResult = nop
             ptlog.ReportODPTDError = nop
@@ -957,73 +976,88 @@ end -- ================================================================
         else
           logHook('puffer_tlog', false)
         end
+      end)
 
+      safeStep('AvatarUtils', function()
         local function hookAvatarUtils(au, src)
           if not au then
             logHook('AvatarUtils:' .. src, false)
             return
           end
-          if au._xthrlen_hooked then return end
-          au._xthrlen_hooked = true
-          au.CheckIsWeaponInBlackList = retFalse
-          au.IsValidAvatar = retTrue
-          au.CheckAvatarIntegrity = retTrue
+          if _xthrlenHookedSet[au] then return end
+          _xthrlenHookedSet[au] = true
+          local okSet, setErr = pcall(function()
+            au.CheckIsWeaponInBlackList = retFalse
+            au.IsValidAvatar = retTrue
+            au.CheckAvatarIntegrity = retTrue
+          end)
+          if not okSet and dlog then
+            dlog('BYPASS_ERR', 'AvatarUtils:' .. src .. ':' .. tostring(setErr), true)
+          end
           wrapNop(au, 'ReportInvalidAvatar', 'AvatarUtils:' .. src)
-          logHook('AvatarUtils:' .. src, true)
+          logHook('AvatarUtils:' .. src, okSet, 'type=' .. type(au))
         end
         hookAvatarUtils(package.loaded.AvatarUtils, 'pkg')
         local okAu, importedAu = pcall(import, "AvatarUtils")
         hookAvatarUtils(okAu and importedAu or nil, 'import')
+      end)
 
+      safeStep('SubsystemMgr', function()
         local subMgr = package.loaded["GameLua.GameCore.Module.Subsystem.SubsystemMgr"]
         if not subMgr then
           local okSub, modSub = pcall(require, "GameLua.GameCore.Module.Subsystem.SubsystemMgr")
           if okSub then subMgr = modSub end
         end
-        if subMgr then
-          local fileSub = subMgr:Get("FileCheckSubsystem")
-          if fileSub then
-            if not fileSub._xthrlen_hooked then
-              fileSub._xthrlen_hooked = true
-              fileSub.StartCheck = nop
-              wrapNop(fileSub, 'ReportAbnormalFile', 'FileCheckSubsystem')
-              fileSub.StopCheck = nop
-            end
-            logHook('FileCheckSubsystem', true)
-          else
-            logHook('FileCheckSubsystem', false)
-          end
-
-          local avaSub = subMgr:Get("AvatarExceptionSubsystem")
-          if avaSub then
-            if not avaSub._xthrlen_hooked then
-              avaSub._xthrlen_hooked = true
-              local hookedFns = {}
-              for k, v in pairs(avaSub) do
-                if type(v) == "function" and (k:find("Report") or k:find("Check") or k:find("Send") or k:find("Upload") or k:find("Verify") or k:find("Detect") or k:find("Validate")) then
-                  if wrapNop(avaSub, k, 'AvatarExceptionSubsystem') then
-                    hookedFns[#hookedFns + 1] = k
-                  end
-                end
-              end
-              logHook('AvatarExceptionSubsystem', true, 'fns=' .. table.concat(hookedFns, ','))
-            end
-          else
-            logHook('AvatarExceptionSubsystem', false)
-          end
-
-          for _, probeName in ipairs({ "PlayerSecurityInfoSubsystem", "ClientReportPlayerSubsystem", "ClientHawkEyePatrolSubsystem" }) do
-            local psub = subMgr:Get(probeName)
-            logHook('PROBE:' .. probeName, psub ~= nil)
-          end
-        else
+        if not subMgr then
           logHook('SubsystemMgr', false)
+          return
+        end
+        logHook('SubsystemMgr', true)
+
+        local fileSub = subMgr:Get("FileCheckSubsystem")
+        if fileSub then
+          if not _xthrlenHookedSet[fileSub] then
+            _xthrlenHookedSet[fileSub] = true
+            pcall(function()
+              fileSub.StartCheck = nop
+              fileSub.StopCheck = nop
+            end)
+            wrapNop(fileSub, 'ReportAbnormalFile', 'FileCheckSubsystem')
+          end
+          logHook('FileCheckSubsystem', true)
+        else
+          logHook('FileCheckSubsystem', false)
         end
 
+        local avaSub = subMgr:Get("AvatarExceptionSubsystem")
+        if avaSub then
+          if not _xthrlenHookedSet[avaSub] then
+            _xthrlenHookedSet[avaSub] = true
+            local hookedFns = {}
+            for k, v in pairs(avaSub) do
+              if type(v) == "function" and (k:find("Report") or k:find("Check") or k:find("Send") or k:find("Upload") or k:find("Verify") or k:find("Detect") or k:find("Validate")) then
+                if wrapNop(avaSub, k, 'AvatarExceptionSubsystem') then
+                  hookedFns[#hookedFns + 1] = k
+                end
+              end
+            end
+            logHook('AvatarExceptionSubsystem', true, 'fns=' .. table.concat(hookedFns, ','))
+          end
+        else
+          logHook('AvatarExceptionSubsystem', false)
+        end
+
+        for _, probeName in ipairs({ "PlayerSecurityInfoSubsystem", "ClientReportPlayerSubsystem", "ClientHawkEyePatrolSubsystem" }) do
+          local psub = subMgr:Get(probeName)
+          logHook('PROBE:' .. probeName, psub ~= nil)
+        end
+      end)
+
+      safeStep('EquipmentExceptionReport', function()
         local eqEx = package.loaded["client.slua.logic.report.EquipmentExceptionReport"]
         if eqEx then
-          if not eqEx._xthrlen_hooked then
-            eqEx._xthrlen_hooked = true
+          if not _xthrlenHookedSet[eqEx] then
+            _xthrlenHookedSet[eqEx] = true
             wrapNop(eqEx, 'Report', 'EquipmentExceptionReport')
             wrapNop(eqEx, 'SendException', 'EquipmentExceptionReport')
           end
@@ -1031,25 +1065,34 @@ end -- ================================================================
         else
           logHook('EquipmentExceptionReport', false)
         end
+      end)
 
+      safeStep('ScreenshotMTDer', function()
         local okSm, SMTD = pcall(import, "ScreenshotMTDer")
         if okSm and SMTD then
-          if not SMTD._xthrlen_hooked then
-            SMTD._xthrlen_hooked = true
-            SMTD.MTDePicture = function() return "" end
-            SMTD.ReMTDePicture = function() return "" end
-            SMTD.HasCaptured = retTrue
+          if not _xthrlenHookedSet[SMTD] then
+            _xthrlenHookedSet[SMTD] = true
+            local okSet, setErr = pcall(function()
+              SMTD.MTDePicture = function() return "" end
+              SMTD.ReMTDePicture = function() return "" end
+              SMTD.HasCaptured = retTrue
+            end)
+            if not okSet and dlog then
+              dlog('BYPASS_ERR', 'ScreenshotMTDer:' .. tostring(setErr), true)
+            end
             wrapNop(SMTD, 'TakeScreenshot', 'ScreenshotMTDer')
           end
-          logHook('ScreenshotMTDer', true)
+          logHook('ScreenshotMTDer', true, 'type=' .. type(SMTD))
         else
           logHook('ScreenshotMTDer', false)
         end
+      end)
 
+      safeStep('ClientToolsReport', function()
         local CTR = package.loaded["client.slua.logic.report.ClientToolsReport"]
         if CTR then
-          if not CTR._xthrlen_hooked then
-            CTR._xthrlen_hooked = true
+          if not _xthrlenHookedSet[CTR] then
+            _xthrlenHookedSet[CTR] = true
             wrapNop(CTR, 'SendReport', 'ClientToolsReport')
             wrapNop(CTR, 'SendException', 'ClientToolsReport')
             wrapNop(CTR, 'UploadLog', 'ClientToolsReport')
@@ -1058,10 +1101,13 @@ end -- ================================================================
         else
           logHook('ClientToolsReport', false)
         end
+      end)
 
+      safeStep('BugglyReportRecord', function()
         local BugRec = package.loaded["GameLua.Mod.BaseMod.Client.BugglyReport.BugglyReportRecord"]
         if BugRec then
-          if BugRec.BugglyPostExceptionFull ~= retFalse then
+          if not _xthrlenHookedSet[BugRec] then
+            _xthrlenHookedSet[BugRec] = true
             BugRec.BugglyPostExceptionFull = retFalse
             BugRec.CheckCanBugglyPostException = retFalse
           end
@@ -1069,11 +1115,13 @@ end -- ================================================================
         else
           logHook('BugglyReportRecord', false)
         end
+      end)
 
+      safeStep('GameReportUtils', function()
         local GRUtils = package.loaded["GameLua.Mod.BaseMod.GamePlay.GameReport.GameReportUtils"]
         if GRUtils then
-          if not GRUtils._xthrlen_hooked then
-            GRUtils._xthrlen_hooked = true
+          if not _xthrlenHookedSet[GRUtils] then
+            _xthrlenHookedSet[GRUtils] = true
             GRUtils.BugglyPostExceptionFull = retFalse
             GRUtils.CheckCanBugglyPostException = retFalse
             wrapNop(GRUtils, 'ReportGameException', 'GameReportUtils')
@@ -1083,10 +1131,12 @@ end -- ================================================================
         else
           logHook('GameReportUtils', false)
         end
+      end)
 
+      safeStep('DSSecurityTLogSubsystem', function()
         if DSSecurityTLogSubsystem then
-          if not DSSecurityTLogSubsystem._xthrlen_hooked then
-            DSSecurityTLogSubsystem._xthrlen_hooked = true
+          if not _xthrlenHookedSet[DSSecurityTLogSubsystem] then
+            _xthrlenHookedSet[DSSecurityTLogSubsystem] = true
             DSSecurityTLogSubsystem.OnInit = nop
             wrapNop(DSSecurityTLogSubsystem, '_OnReportServerJumpFlow', 'DSSecurityTLogSubsystem')
             wrapNop(DSSecurityTLogSubsystem, '_OnDevAlert', 'DSSecurityTLogSubsystem')
@@ -1098,6 +1148,24 @@ end -- ================================================================
           logHook('DSSecurityTLogSubsystem', false)
         end
       end)
+
+      safeStep('ModScan', function()
+        if not dlog then return end
+        local n = 0
+        for _ in pairs(package.loaded) do n = n + 1 end
+        if n == _xthrlenModScanCount then return end
+        _xthrlenModScanCount = n
+        for k in pairs(package.loaded) do
+          if type(k) == 'string' then
+            local kl = k:lower()
+            if kl:find('avatarexception') or kl:find('equipmentexception') or kl:find('filecheck') or kl:find('security') or kl:find('anticheat') or kl:find('hawkeye') or kl:find('screenshot') or kl:find('clienttoolsreport') then
+              dlog('MOD_SCAN', k, true)
+            end
+          end
+        end
+      end)
+
+      return true
     end
     local function InitializeLogBlocker()
       return pcall(function()
