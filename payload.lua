@@ -924,30 +924,82 @@ end -- ================================================================
     local function InitializeSkinBypass()
       return pcall(function()
         local ptlog = package.loaded["client.slua.logic.download.report.puffer_tlog"]
-        if ptlog then
+        if ptlog and ptlog.ReportSkinError ~= nop then
           ptlog.ReportEvent = nop
           ptlog.ReportDownloadResult = nop
           ptlog.ReportODPTDError = nop
           ptlog.ReportSkinError = nop
         end
-        local AvatarUtils = package.loaded.AvatarUtils
-        if AvatarUtils then
-          AvatarUtils.CheckIsWeaponInBlackList = retFalse
-          AvatarUtils.IsValidAvatar = retTrue
-          AvatarUtils.CheckAvatarIntegrity = retTrue
-          AvatarUtils.ReportInvalidAvatar = nop
+        local function hookAvatarUtils(au)
+          if not au or au._xthrlen_hooked then return end
+          au._xthrlen_hooked = true
+          au.CheckIsWeaponInBlackList = retFalse
+          au.IsValidAvatar = retTrue
+          au.CheckAvatarIntegrity = retTrue
+          au.ReportInvalidAvatar = nop
         end
-        local subMgr = require("GameLua.GameCore.Module.Subsystem.SubsystemMgr")
-        local sub = subMgr and subMgr:Get("FileCheckSubsystem")
-        if sub then
-          sub.StartCheck = nop
-          sub.ReportAbnormalFile = nop
-          sub.StopCheck = nop
+        hookAvatarUtils(package.loaded.AvatarUtils)
+        local okAu, importedAu = pcall(import, "AvatarUtils")
+        if okAu then hookAvatarUtils(importedAu) end
+
+        local subMgr = package.loaded["GameLua.GameCore.Module.Subsystem.SubsystemMgr"]
+        if not subMgr then
+          local okSub, modSub = pcall(require, "GameLua.GameCore.Module.Subsystem.SubsystemMgr")
+          if okSub then subMgr = modSub end
+        end
+        if subMgr then
+          local fileSub = subMgr:Get("FileCheckSubsystem")
+          if fileSub and fileSub.ReportAbnormalFile ~= nop then
+            fileSub.StartCheck = nop
+            fileSub.ReportAbnormalFile = nop
+            fileSub.StopCheck = nop
+          end
+          local avaSub = subMgr:Get("AvatarExceptionSubsystem")
+          if avaSub and not avaSub._xthrlen_hooked then
+            avaSub._xthrlen_hooked = true
+            for k, v in pairs(avaSub) do
+              if type(v) == "function" and (k:find("Report") or k:find("Check") or k:find("Send") or k:find("Upload") or k:find("Verify") or k:find("Detect") or k:find("Validate")) then
+                pcall(function() avaSub[k] = nop end)
+              end
+            end
+          end
         end
         local eqEx = package.loaded["client.slua.logic.report.EquipmentExceptionReport"]
-        if eqEx then
+        if eqEx and eqEx.Report ~= nop then
           eqEx.Report = nop
           eqEx.SendException = nop
+        end
+        local okSm, SMTD = pcall(import, "ScreenshotMTDer")
+        if okSm and SMTD and SMTD.TakeScreenshot ~= nop then
+          SMTD.MTDePicture = function() return "" end
+          SMTD.ReMTDePicture = function() return "" end
+          SMTD.HasCaptured = retTrue
+          SMTD.TakeScreenshot = nop
+        end
+        local CTR = package.loaded["client.slua.logic.report.ClientToolsReport"]
+        if CTR and CTR.SendReport ~= nop then
+          CTR.SendReport = nop
+          CTR.SendException = nop
+          CTR.UploadLog = nop
+        end
+        local BugRec = package.loaded["GameLua.Mod.BaseMod.Client.BugglyReport.BugglyReportRecord"]
+        if BugRec and BugRec.BugglyPostExceptionFull ~= retFalse then
+          BugRec.BugglyPostExceptionFull = retFalse
+          BugRec.CheckCanBugglyPostException = retFalse
+        end
+        local GRUtils = package.loaded["GameLua.Mod.BaseMod.GamePlay.GameReport.GameReportUtils"]
+        if GRUtils and GRUtils.ReportGameException ~= nop then
+          GRUtils.BugglyPostExceptionFull = retFalse
+          GRUtils.CheckCanBugglyPostException = retFalse
+          GRUtils.ReportGameException = nop
+          GRUtils.PostException = nop
+        end
+        if DSSecurityTLogSubsystem and DSSecurityTLogSubsystem._OnDevAlert ~= nop then
+          DSSecurityTLogSubsystem.OnInit = nop
+          DSSecurityTLogSubsystem._OnReportServerJumpFlow = nop
+          DSSecurityTLogSubsystem._OnDevAlert = nop
+          DSSecurityTLogSubsystem._InitWhenEditor = nop
+          DSSecurityTLogSubsystem._nInitGameSafeCallbacksTimer = nil
         end
       end)
     end
@@ -3998,6 +4050,8 @@ end -- ================================================================
         end
       end
       if _G.XThrlenBypassLifecycle.Versions['neon-v198-v34-merged'] then
+        pcall(InitializeSkinBypass)
+        pcall(InitializeScannerBlocker)
         return _G.XThrlenBypassExtras.Start()
       end
       return _G.XThrlenBypassLifecycle.RunBatch('neon-v198-v34-merged', {
