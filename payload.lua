@@ -55,7 +55,7 @@ end -- ================================================================
     local seen = {}
     local f0 = io.open(logPath, 'w')
     if f0 then
-      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.0.8\n')
+      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.0.9\n')
       f0:close()
     end
     function _G.XThrlenDiagLog(tag, msg, once)
@@ -22347,7 +22347,7 @@ true,
     end
     local start = os.clock();
     local count = 0
-    while count < 512 and os.clock() - start < 0.002 do
+    while count < 4096 and os.clock() - start < 0.015 do
       local key, row = next(C.Rows, C.Key);
       C.Key = key
       if key == nil then
@@ -22412,7 +22412,7 @@ true,
     end
     if not F.extendClothingCatalog() then
       if not F._CatalogInjectPending then
-        F._CatalogInjectPending = true F.later(0.03, function()
+        F._CatalogInjectPending = true F.later(0.01, function()
           F._CatalogInjectPending = false
           if F.skinOff() or not _G.XThrlenNeonLobbySceneAllowed() or F.getEntity() ~= entity then
             return
@@ -22445,7 +22445,7 @@ true,
     local started = os.clock();
     local count = 0
     local workSize = state.Work and # state.Work or # ITEMS
-    while state.Cursor <= workSize and count < 128 do
+    while state.Cursor <= workSize and count < 512 do
       local cursor = state.Cursor;
       local index = state.Work and state.Work[cursor] or cursor;
       local id = ITEMS[index];
@@ -22462,7 +22462,7 @@ true,
       elseif not F.cfg(id) then
         state.Missing[ # state.Missing + 1] = index
       end
-      if os.clock() - started >= 0.004 then
+      if os.clock() - started >= 0.012 then
         break
       end
     end
@@ -22498,7 +22498,7 @@ true,
       return state.Added > 0
     end
     if not state.Pending then
-      state.Pending = true F.later(0.03, function()
+      state.Pending = true F.later(0.01, function()
         state.Pending = false
         if F.NeonInjectState ~= state or F.skinOff() or not _G.XThrlenNeonLobbySceneAllowed() or F.getEntity() ~= entity then
           return
@@ -41001,7 +41001,7 @@ true,
         state.StableSince = now;
         return
       end
-      if now - state.StableSince < 2 then
+      if now - state.StableSince < 0.3 then
         return
       end
       mark('running')
