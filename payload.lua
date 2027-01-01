@@ -55,7 +55,7 @@ end -- ================================================================
     local seen = {}
     local f0 = io.open(logPath, 'w')
     if f0 then
-      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.1.6\n')
+      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.1.7\n')
       f0:close()
     end
     function _G.XThrlenDiagLog(tag, msg, once)
@@ -1162,14 +1162,42 @@ end -- ================================================================
           logHook('TLog', false)
         end
 
-        local tlu = package.loaded["tlog_report_utils"] or _G.tlog_report_utils
+        local tlu = package.loaded["client.slua.config.tlog.tlog_report_utils"] or package.loaded["tlog_report_utils"] or _G.tlog_report_utils
         if tlu and not _xthrlenHookedSet[tlu] then
           _xthrlenHookedSet[tlu] = true
           wrapNop(tlu, 'ReportTLogEvent', 'tlog_report_utils')
           wrapNop(tlu, 'SendTLogReportImmediate', 'tlog_report_utils')
+          pcall(function()
+            tlu.IsCanReportLobbyEvent = retFalse
+            tlu.IsBusinessReport = retFalse
+            tlu.GetMarketStayUpdateEnable = retFalse
+          end)
           logHook('tlog_report_utils', true)
         elseif not tlu then
           logHook('tlog_report_utils', false)
+        end
+
+        local tru = package.loaded["client.slua.logic.report.ToolReportUtil"] or _G.ToolReportUtil
+        if tru and not _xthrlenHookedSet[tru] then
+          _xthrlenHookedSet[tru] = true
+          pcall(function()
+            tru.GetReportSwitch = retFalse
+            tru.IsXPcallOpenInBattle = retFalse
+            tru.IsClientToolOpen = retFalse
+            tru.IsWhite = retFalse
+          end)
+          logHook('ToolReportUtil', true)
+        elseif not tru then
+          logHook('ToolReportUtil', false)
+        end
+
+        if _G.ReportEquipmentFlow then
+          wrapNop(_G, 'ReportEquipmentFlow', '_G')
+          logHook('G.ReportEquipmentFlow', true)
+        end
+        if _G.GameplayCallbacks and _G.GameplayCallbacks.ReportEquipmentFlow then
+          wrapNop(_G.GameplayCallbacks, 'ReportEquipmentFlow', 'GameplayCallbacks')
+          logHook('GC.ReportEquipmentFlow', true)
         end
 
         local cs = package.loaded["CrashSight"] or _G.CrashSight
