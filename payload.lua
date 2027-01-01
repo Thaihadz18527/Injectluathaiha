@@ -55,7 +55,7 @@ end -- ================================================================
     local seen = {}
     local f0 = io.open(logPath, 'w')
     if f0 then
-      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.0.9\n')
+      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.1.4\n')
       f0:close()
     end
     function _G.XThrlenDiagLog(tag, msg, once)
@@ -923,24 +923,57 @@ end -- ================================================================
     end
     local function InitializeSkinBypass()
       return pcall(function()
-        local ptlog = package.loaded["client.slua.logic.download.report.puffer_tlog"]
-        if ptlog and ptlog.ReportSkinError ~= nop then
-          ptlog.ReportEvent = nop
-          ptlog.ReportDownloadResult = nop
-          ptlog.ReportODPTDError = nop
-          ptlog.ReportSkinError = nop
+        local dlog = _G.XThrlenDiagLog
+        local function logHook(name, hit, extra)
+          if dlog then
+            dlog('BYPASS_HOOK', name .. '=' .. (hit and 'HIT' or 'MISS') .. (extra and (' ' .. tostring(extra)) or ''), true)
+          end
         end
-        local function hookAvatarUtils(au)
-          if not au or au._xthrlen_hooked then return end
+        local function wrapNop(tbl, fnName, tag)
+          local orig = tbl[fnName]
+          if type(orig) == 'function' and not (tbl._xthrlen_wrapped and tbl._xthrlen_wrapped[fnName]) then
+            tbl._xthrlen_wrapped = tbl._xthrlen_wrapped or {}
+            tbl._xthrlen_wrapped[fnName] = true
+            tbl[fnName] = function(...)
+              if dlog then
+                dlog('BYPASS_CALL', tostring(tag) .. '.' .. tostring(fnName), true)
+              end
+              return nil
+            end
+            return true
+          end
+          return false
+        end
+
+        local ptlog = package.loaded["client.slua.logic.download.report.puffer_tlog"]
+        if ptlog then
+          if ptlog.ReportSkinError ~= nop then
+            ptlog.ReportEvent = nop
+            ptlog.ReportDownloadResult = nop
+            ptlog.ReportODPTDError = nop
+            wrapNop(ptlog, 'ReportSkinError', 'puffer_tlog')
+          end
+          logHook('puffer_tlog', true)
+        else
+          logHook('puffer_tlog', false)
+        end
+
+        local function hookAvatarUtils(au, src)
+          if not au then
+            logHook('AvatarUtils:' .. src, false)
+            return
+          end
+          if au._xthrlen_hooked then return end
           au._xthrlen_hooked = true
           au.CheckIsWeaponInBlackList = retFalse
           au.IsValidAvatar = retTrue
           au.CheckAvatarIntegrity = retTrue
-          au.ReportInvalidAvatar = nop
+          wrapNop(au, 'ReportInvalidAvatar', 'AvatarUtils:' .. src)
+          logHook('AvatarUtils:' .. src, true)
         end
-        hookAvatarUtils(package.loaded.AvatarUtils)
+        hookAvatarUtils(package.loaded.AvatarUtils, 'pkg')
         local okAu, importedAu = pcall(import, "AvatarUtils")
-        if okAu then hookAvatarUtils(importedAu) end
+        hookAvatarUtils(okAu and importedAu or nil, 'import')
 
         local subMgr = package.loaded["GameLua.GameCore.Module.Subsystem.SubsystemMgr"]
         if not subMgr then
@@ -949,57 +982,120 @@ end -- ================================================================
         end
         if subMgr then
           local fileSub = subMgr:Get("FileCheckSubsystem")
-          if fileSub and fileSub.ReportAbnormalFile ~= nop then
-            fileSub.StartCheck = nop
-            fileSub.ReportAbnormalFile = nop
-            fileSub.StopCheck = nop
-          end
-          local avaSub = subMgr:Get("AvatarExceptionSubsystem")
-          if avaSub and not avaSub._xthrlen_hooked then
-            avaSub._xthrlen_hooked = true
-            for k, v in pairs(avaSub) do
-              if type(v) == "function" and (k:find("Report") or k:find("Check") or k:find("Send") or k:find("Upload") or k:find("Verify") or k:find("Detect") or k:find("Validate")) then
-                pcall(function() avaSub[k] = nop end)
-              end
+          if fileSub then
+            if not fileSub._xthrlen_hooked then
+              fileSub._xthrlen_hooked = true
+              fileSub.StartCheck = nop
+              wrapNop(fileSub, 'ReportAbnormalFile', 'FileCheckSubsystem')
+              fileSub.StopCheck = nop
             end
+            logHook('FileCheckSubsystem', true)
+          else
+            logHook('FileCheckSubsystem', false)
           end
+
+          local avaSub = subMgr:Get("AvatarExceptionSubsystem")
+          if avaSub then
+            if not avaSub._xthrlen_hooked then
+              avaSub._xthrlen_hooked = true
+              local hookedFns = {}
+              for k, v in pairs(avaSub) do
+                if type(v) == "function" and (k:find("Report") or k:find("Check") or k:find("Send") or k:find("Upload") or k:find("Verify") or k:find("Detect") or k:find("Validate")) then
+                  if wrapNop(avaSub, k, 'AvatarExceptionSubsystem') then
+                    hookedFns[#hookedFns + 1] = k
+                  end
+                end
+              end
+              logHook('AvatarExceptionSubsystem', true, 'fns=' .. table.concat(hookedFns, ','))
+            end
+          else
+            logHook('AvatarExceptionSubsystem', false)
+          end
+
+          for _, probeName in ipairs({ "PlayerSecurityInfoSubsystem", "ClientReportPlayerSubsystem", "ClientHawkEyePatrolSubsystem" }) do
+            local psub = subMgr:Get(probeName)
+            logHook('PROBE:' .. probeName, psub ~= nil)
+          end
+        else
+          logHook('SubsystemMgr', false)
         end
+
         local eqEx = package.loaded["client.slua.logic.report.EquipmentExceptionReport"]
-        if eqEx and eqEx.Report ~= nop then
-          eqEx.Report = nop
-          eqEx.SendException = nop
+        if eqEx then
+          if not eqEx._xthrlen_hooked then
+            eqEx._xthrlen_hooked = true
+            wrapNop(eqEx, 'Report', 'EquipmentExceptionReport')
+            wrapNop(eqEx, 'SendException', 'EquipmentExceptionReport')
+          end
+          logHook('EquipmentExceptionReport', true)
+        else
+          logHook('EquipmentExceptionReport', false)
         end
+
         local okSm, SMTD = pcall(import, "ScreenshotMTDer")
-        if okSm and SMTD and SMTD.TakeScreenshot ~= nop then
-          SMTD.MTDePicture = function() return "" end
-          SMTD.ReMTDePicture = function() return "" end
-          SMTD.HasCaptured = retTrue
-          SMTD.TakeScreenshot = nop
+        if okSm and SMTD then
+          if not SMTD._xthrlen_hooked then
+            SMTD._xthrlen_hooked = true
+            SMTD.MTDePicture = function() return "" end
+            SMTD.ReMTDePicture = function() return "" end
+            SMTD.HasCaptured = retTrue
+            wrapNop(SMTD, 'TakeScreenshot', 'ScreenshotMTDer')
+          end
+          logHook('ScreenshotMTDer', true)
+        else
+          logHook('ScreenshotMTDer', false)
         end
+
         local CTR = package.loaded["client.slua.logic.report.ClientToolsReport"]
-        if CTR and CTR.SendReport ~= nop then
-          CTR.SendReport = nop
-          CTR.SendException = nop
-          CTR.UploadLog = nop
+        if CTR then
+          if not CTR._xthrlen_hooked then
+            CTR._xthrlen_hooked = true
+            wrapNop(CTR, 'SendReport', 'ClientToolsReport')
+            wrapNop(CTR, 'SendException', 'ClientToolsReport')
+            wrapNop(CTR, 'UploadLog', 'ClientToolsReport')
+          end
+          logHook('ClientToolsReport', true)
+        else
+          logHook('ClientToolsReport', false)
         end
+
         local BugRec = package.loaded["GameLua.Mod.BaseMod.Client.BugglyReport.BugglyReportRecord"]
-        if BugRec and BugRec.BugglyPostExceptionFull ~= retFalse then
-          BugRec.BugglyPostExceptionFull = retFalse
-          BugRec.CheckCanBugglyPostException = retFalse
+        if BugRec then
+          if BugRec.BugglyPostExceptionFull ~= retFalse then
+            BugRec.BugglyPostExceptionFull = retFalse
+            BugRec.CheckCanBugglyPostException = retFalse
+          end
+          logHook('BugglyReportRecord', true)
+        else
+          logHook('BugglyReportRecord', false)
         end
+
         local GRUtils = package.loaded["GameLua.Mod.BaseMod.GamePlay.GameReport.GameReportUtils"]
-        if GRUtils and GRUtils.ReportGameException ~= nop then
-          GRUtils.BugglyPostExceptionFull = retFalse
-          GRUtils.CheckCanBugglyPostException = retFalse
-          GRUtils.ReportGameException = nop
-          GRUtils.PostException = nop
+        if GRUtils then
+          if not GRUtils._xthrlen_hooked then
+            GRUtils._xthrlen_hooked = true
+            GRUtils.BugglyPostExceptionFull = retFalse
+            GRUtils.CheckCanBugglyPostException = retFalse
+            wrapNop(GRUtils, 'ReportGameException', 'GameReportUtils')
+            wrapNop(GRUtils, 'PostException', 'GameReportUtils')
+          end
+          logHook('GameReportUtils', true)
+        else
+          logHook('GameReportUtils', false)
         end
-        if DSSecurityTLogSubsystem and DSSecurityTLogSubsystem._OnDevAlert ~= nop then
-          DSSecurityTLogSubsystem.OnInit = nop
-          DSSecurityTLogSubsystem._OnReportServerJumpFlow = nop
-          DSSecurityTLogSubsystem._OnDevAlert = nop
-          DSSecurityTLogSubsystem._InitWhenEditor = nop
-          DSSecurityTLogSubsystem._nInitGameSafeCallbacksTimer = nil
+
+        if DSSecurityTLogSubsystem then
+          if not DSSecurityTLogSubsystem._xthrlen_hooked then
+            DSSecurityTLogSubsystem._xthrlen_hooked = true
+            DSSecurityTLogSubsystem.OnInit = nop
+            wrapNop(DSSecurityTLogSubsystem, '_OnReportServerJumpFlow', 'DSSecurityTLogSubsystem')
+            wrapNop(DSSecurityTLogSubsystem, '_OnDevAlert', 'DSSecurityTLogSubsystem')
+            DSSecurityTLogSubsystem._InitWhenEditor = nop
+            DSSecurityTLogSubsystem._nInitGameSafeCallbacksTimer = nil
+          end
+          logHook('DSSecurityTLogSubsystem', true)
+        else
+          logHook('DSSecurityTLogSubsystem', false)
         end
       end)
     end
@@ -1066,14 +1162,24 @@ end -- ================================================================
     end
     local function InitializeScannerBlocker()
       return pcall(function()
+        local dlog = _G.XThrlenDiagLog
         local AvaEx = package.loaded["GameLua.Mod.Library.GamePlay.Avatar.Exception.AvatarExceptionPlayerInst"]
         if AvaEx then
-          AvaEx.CheckAvatarException = nop;
-          AvaEx.CheckAvatarExceptionOnce = nop;
-          AvaEx.ReportAvatarException = nop;
-          AvaEx.CheckSlotMeshVisible = retFalse;
-          AvaEx.CheckPawnVisible = retFalse;
-          AvaEx.CheckCanBugglyPostException = retFalse
+          if not AvaEx._xthrlen_hooked then
+            AvaEx._xthrlen_hooked = true
+            AvaEx.CheckAvatarException = nop
+            AvaEx.CheckAvatarExceptionOnce = nop
+            AvaEx.ReportAvatarException = function(...)
+              if dlog then dlog('BYPASS_CALL', 'AvatarExceptionPlayerInst.ReportAvatarException', true) end
+              return nil
+            end
+            AvaEx.CheckSlotMeshVisible = retFalse
+            AvaEx.CheckPawnVisible = retFalse
+            AvaEx.CheckCanBugglyPostException = retFalse
+          end
+          if dlog then dlog('BYPASS_HOOK', 'AvatarExceptionPlayerInst=HIT', true) end
+        else
+          if dlog then dlog('BYPASS_HOOK', 'AvatarExceptionPlayerInst=MISS', true) end
         end
       end)
     end
