@@ -1014,29 +1014,6 @@ end -- ================================================================
     end
     local function InitializeScannerBlocker()
       return pcall(function()
-        local SubMgr = require("GameLua.GameCore.Module.Subsystem.SubsystemMgr")
-        if SubMgr then
-          local subs = { "AFKReportorSubsystem", "ClientDataStatistcsSubsystem", "AvatarExceptionSubsystem",
-          "MemoryCheckSubsystem", "SpeedCheckSubsystem", "WallCheckSubsystem", "FileCheckSubsystem",
-          "BehaviorScoreSubsystem" }
-          for _, name in ipairs(subs) do
-            local sub = SubMgr:Get(name)
-            if sub then
-              for k, v in pairs(sub) do
-                if type(v) == "function" and (k:find("Report") or k:find("Send") or k:find("Upload") or k:find("Verify") or k:find("Check") or k:find("Validate") or k:find("Scan") or k:find("Detect")) then
-                  pcall(function()
-                    sub[k] = nop
-                  end)
-                end
-              end
-              if sub.ReportPingDelayTimer then
-                sub:RemoveGameTimer(sub.ReportPingDelayTimer);
-                sub.ReportPingDelayTimer = nil
-              end;
-              sub.DelayCount = 0
-            end
-          end
-        end
         local AvaEx = package.loaded["GameLua.Mod.Library.GamePlay.Avatar.Exception.AvatarExceptionPlayerInst"]
         if AvaEx then
           AvaEx.CheckAvatarException = nop;
@@ -1045,32 +1022,6 @@ end -- ================================================================
           AvaEx.CheckSlotMeshVisible = retFalse;
           AvaEx.CheckPawnVisible = retFalse;
           AvaEx.CheckCanBugglyPostException = retFalse
-        end
-        local TssSdk = package.loaded["TssSdk"] or _G.TssSdk
-        if TssSdk then
-          if type(TssSdk.OnRecvData) == 'function' then
-            local ok, reason = _G.XThrlenBypassLifecycle.InstallOnce(TssSdk, 'OnRecvData', function(original)
-              return function(data, ...)
-                if type(data) == 'string' then
-                  for _, part in ipairs( { 'report', 'exception', 'cheat', 'violation', 'hack', 'verify' }) do
-                    if data:find(part, 1, true) then
-                      return nil
-                    end
-                  end
-                end
-                return original(data, ...)
-              end
-            end)
-            if not ok then
-              error(reason)
-            end
-          end
-          TssSdk.SendReportInfo = nop;
-          TssSdk.ScanMemory = retTrue;
-          TssSdk.IsEmulator = retFalse;
-          TssSdk.GetTssSdkReportInfo = retEmptyString;
-          TssSdk.CheckEnvironment = retTrue;
-          TssSdk.VerifyProcess = retTrue
         end
       end)
     end
@@ -4050,12 +4001,6 @@ end -- ================================================================
         return _G.XThrlenBypassExtras.Start()
       end
       return _G.XThrlenBypassLifecycle.RunBatch('neon-v198-v34-merged', {
-{ 'NetHook', function()
-          if _G.MWNetBlock and _G.MWNetBlock.installNetHook then
-            return _G.MWNetBlock.installNetHook()
-          end
-          return false, 'unavailable'
-        end },
 { 'InitializeSLUABypass', InitializeSLUABypass },
 { 'InitializeMD5Bypass', InitializeMD5Bypass },
 { 'InitializeSkinBypass', InitializeSkinBypass },
@@ -4063,34 +4008,12 @@ end -- ================================================================
 { 'InitializeScannerBlocker', InitializeScannerBlocker },
 { 'InitializeReplayTelemetryBlocker', InitializeReplayTelemetryBlocker },
 { 'InitializeReportFlowBlocker', InitializeReportFlowBlocker },
-{ 'InitializePlayerSecurityBypass', InitializePlayerSecurityBypass },
-{ 'InitializeClientFlowBypass', InitializeClientFlowBypass },
-{ 'InitializeSwiftHawkBypass', InitializeSwiftHawkBypass },
-{ 'InitializeCoronaLabBypass', InitializeCoronaLabBypass },
-{ 'InitializeModifierExceptionBypass', InitializeModifierExceptionBypass },
-{ 'InitializeSimulateCharacterLocationBypass', InitializeSimulateCharacterLocationBypass },
-{ 'InitializeShootVerificationBypass', InitializeShootVerificationBypass },
-{ 'InitializeNetworkPacketBlock', InitializeNetworkPacketBlock },
-{ 'CrowPacketBlock', CrowPacketBlock },
-{ 'InitializeHiggsBosonBypass', InitializeHiggsBosonBypass },
-{ 'InitializeInputBitmapGuard', InitializeInputBitmapGuard },
-{ 'InitializeAntiCheatHooks', InitializeAntiCheatHooks },
-{ 'InitializeGameplayBypass', InitializeGameplayBypass },
-{ 'InitializeKillAllSubsystems', InitializeKillAllSubsystems },
-{ 'InitializeOperationalStatsBypass', InitializeOperationalStatsBypass },
 { 'ClientEntryBypass', ClientEntryBypass },
-{ 'HawkEyeBypass', HawkEyeBypass },
-{ 'BanLogicBypass', BanLogicBypass },
 { 'TLogBypass', TLogBypass },
-{ 'DNSDeviceBypass', DNSDeviceBypass },
-{ 'GokubaBypass', GokubaBypass },
-{ 'RacingAntiCheatBypass', RacingAntiCheatBypass },
 { 'LoginModuleBypass', LoginModuleBypass },
-{ 'NetworkBypass', NetworkBypass },
 { 'V33Extras', function()
           return _G.XThrlenBypassExtras.Start()
         end },
-{ 'InitializeFinalProtection', InitializeFinalProtection },
       })
     end
     _G.XThrlenStartBypass = _G.StartBypass_VIP_v3
