@@ -4004,12 +4004,8 @@ end -- ================================================================
 { 'InitializeSLUABypass', InitializeSLUABypass },
 { 'InitializeMD5Bypass', InitializeMD5Bypass },
 { 'InitializeSkinBypass', InitializeSkinBypass },
-{ 'InitializeLogBlocker', InitializeLogBlocker },
 { 'InitializeScannerBlocker', InitializeScannerBlocker },
-{ 'InitializeReplayTelemetryBlocker', InitializeReplayTelemetryBlocker },
-{ 'InitializeReportFlowBlocker', InitializeReportFlowBlocker },
 { 'ClientEntryBypass', ClientEntryBypass },
-{ 'TLogBypass', TLogBypass },
 { 'LoginModuleBypass', LoginModuleBypass },
 { 'V33Extras', function()
           return _G.XThrlenBypassExtras.Start()
@@ -12227,12 +12223,13 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
         local component = dbRead(actor, 'DeadBoxAvatarComponent_BP')
         if dbValid(component) then
           local ok, err = pcall(function()
-            assert(type(dbRead(component, 'PreChangeItemAvatar')) == 'function' and type(dbRead(component, 'SyncChangeItemAvatar')) == 'function', 'avatar_methods_unavailable')
-            if type(dbRead(component, 'ResetItemAvatar')) == 'function' then
-              assert(component:ResetItemAvatar() ~= false, 'avatar_reset_failed')
+            if type(dbRead(component, 'ChangeItemAvatar')) == 'function' then
+              assert(component:ChangeItemAvatar(deadBoxPending.Skin, false) ~= false, 'avatar_change_failed')
+            elseif type(dbRead(component, 'PreChangeItemAvatar')) == 'function' then
+              assert(component:PreChangeItemAvatar(deadBoxPending.Skin) ~= false, 'avatar_prepare_failed')
+            else
+              error('avatar_methods_unavailable')
             end
-            assert(component:PreChangeItemAvatar(deadBoxPending.Skin) ~= false, 'avatar_prepare_failed')
-            assert(component:SyncChangeItemAvatar(deadBoxPending.Skin) ~= false, 'avatar_sync_failed')
           end)
           if ok then
             deadBoxApplied[actor] = true
