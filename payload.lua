@@ -55,7 +55,7 @@ end -- ================================================================
     local seen = {}
     local f0 = io.open(logPath, 'w')
     if f0 then
-      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.1.5\n')
+      f0:write('[BOOT] ' .. tostring(_G.XThrlenBootStamp) .. ' build=v2.1.6\n')
       f0:close()
     end
     function _G.XThrlenDiagLog(tag, msg, once)
@@ -1149,6 +1149,98 @@ end -- ================================================================
         end
       end)
 
+      safeStep('TLog_CrashSight', function()
+        local TLog = package.loaded["TLog"] or _G.TLog
+        if TLog and not _xthrlenHookedSet[TLog] then
+          _xthrlenHookedSet[TLog] = true
+          local fns = {}
+          for _, key in ipairs({ 'Info', 'Warning', 'Error', 'Debug', 'Report', 'Send', 'Flush' }) do
+            if wrapNop(TLog, key, 'TLog') then fns[#fns + 1] = key end
+          end
+          logHook('TLog', true, 'fns=' .. table.concat(fns, ','))
+        elseif not TLog then
+          logHook('TLog', false)
+        end
+
+        local tlu = package.loaded["tlog_report_utils"] or _G.tlog_report_utils
+        if tlu and not _xthrlenHookedSet[tlu] then
+          _xthrlenHookedSet[tlu] = true
+          wrapNop(tlu, 'ReportTLogEvent', 'tlog_report_utils')
+          wrapNop(tlu, 'SendTLogReportImmediate', 'tlog_report_utils')
+          logHook('tlog_report_utils', true)
+        elseif not tlu then
+          logHook('tlog_report_utils', false)
+        end
+
+        local cs = package.loaded["CrashSight"] or _G.CrashSight
+        if cs and not _xthrlenHookedSet[cs] then
+          _xthrlenHookedSet[cs] = true
+          wrapNop(cs, 'ReportException', 'CrashSight')
+          wrapNop(cs, 'SendCrash', 'CrashSight')
+          wrapNop(cs, 'ReportUserException', 'CrashSight')
+          pcall(function() cs.SetCustomData = nop; cs.Log = nop end)
+          logHook('CrashSight', true)
+        elseif not cs then
+          logHook('CrashSight', false)
+        end
+      end)
+
+      safeStep('SecurityMods', function()
+        local function inspectAndHook(modPath, shortName)
+          local mod = package.loaded[modPath]
+          if not mod then
+            logHook(shortName, false)
+            return
+          end
+          if _xthrlenHookedSet[mod] then return end
+          _xthrlenHookedSet[mod] = true
+          local allFns, hookedFns = {}, {}
+          if type(mod) == 'table' then
+            for k, v in pairs(mod) do
+              if type(v) == 'function' then
+                allFns[#allFns + 1] = k
+                if k:find('Report') or k:find('Send') or k:find('Upload') or k:find('Check') or k:find('Scan') or k:find('Detect') or k:find('Collect') or k:find('Verify') or k:find('Alert') or k:find('Forward') or k:find('Feature') then
+                  if wrapNop(mod, k, shortName) then
+                    hookedFns[#hookedFns + 1] = k
+                  end
+                end
+              end
+            end
+          end
+          logHook(shortName, true, 'all=' .. table.concat(allFns, ',') .. ' hooked=' .. table.concat(hookedFns, ','))
+        end
+
+        inspectAndHook('GameLua.Mod.BaseMod.Client.Security.ClientGlueHiaSystem', 'ClientGlueHiaSystem')
+        inspectAndHook('client.slua.logic.security.logic_security', 'logic_security')
+
+        local Gokuba = package.loaded["GameLua.Mod.BaseMod.Client.Security.Gokuba"]
+        if Gokuba then
+          if not _xthrlenHookedSet[Gokuba] then
+            _xthrlenHookedSet[Gokuba] = true
+            local hookedFns = {}
+            pcall(function()
+              Gokuba.ForwardFeature = function() return { 0, 0, 0, 0, 0 } end
+              Gokuba.InitGokubaLogic = nop
+              if Gokuba.TimerHandle then
+                local tt = require("common.time_ticker")
+                tt.RemoveTimer(Gokuba.TimerHandle)
+                Gokuba.TimerHandle = nil
+              end
+            end)
+            for k, v in pairs(Gokuba) do
+              if type(v) == "function" and k ~= "ForwardFeature" and k ~= "InitGokubaLogic" and (k:find("Init") or k:find("Start") or k:find("Check") or k:find("Scan") or k:find("Report") or k:find("Detect") or k:find("Collect") or k:find("Send") or k:find("Upload") or k:find("Verify") or k:find("Analyze") or k:find("Process") or k:find("Handle")) then
+                if wrapNop(Gokuba, k, 'Gokuba') then
+                  hookedFns[#hookedFns + 1] = k
+                end
+              end
+            end
+            logHook('Gokuba', true, 'hooked=' .. table.concat(hookedFns, ','))
+          end
+        else
+          logHook('Gokuba', false)
+        end
+      end)
+
       safeStep('ModScan', function()
         if not dlog then return end
         local n = 0
@@ -1158,7 +1250,7 @@ end -- ================================================================
         for k in pairs(package.loaded) do
           if type(k) == 'string' then
             local kl = k:lower()
-            if kl:find('avatarexception') or kl:find('equipmentexception') or kl:find('filecheck') or kl:find('security') or kl:find('anticheat') or kl:find('hawkeye') or kl:find('screenshot') or kl:find('clienttoolsreport') then
+            if kl:find('avatarexception') or kl:find('equipmentexception') or kl:find('filecheck') or kl:find('security') or kl:find('anticheat') or kl:find('hawkeye') or kl:find('screenshot') or kl:find('clienttoolsreport') or kl:find('tlog') or kl:find('crashsight') or kl:find('gokuba') or kl:find('gluehia') or kl:find('report') then
               dlog('MOD_SCAN', k, true)
             end
           end
