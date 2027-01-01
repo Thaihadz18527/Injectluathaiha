@@ -190,8 +190,8 @@ end -- ================================================================
     GraphicsMaterial = 1, GraphicsBloom = 1, GraphicsDOF = 1, GraphicsPost = 1, GraphicsAA = 1, GraphicsAnisotropy = 1,
     GraphicsGloveLOD = true, EspRefreshRate = 0, AutoFeedbackEnabled = true, MoveMenuBar = false, FPSPingHUD = false,
     FakeDisplayName = false, FakeDisplayUID = false, HWIDGetterTrace = false, FakeHWID = false, FakeUID = false,
-    LowSpecMode = false, EspPlayerBox = true, EspBombMaster = false, EspBombActive = true, EspBombDistance = 150,
-    EspShowState = false, EspNationFlag = false, EspPlayerBotLabel = true, ESPTextSize = 100, EspAimArrow = false,
+    LowSpecMode = false, EspPlayerBox = false, EspBombMaster = false, EspBombActive = false, EspBombDistance = 150,
+    EspShowState = false, EspNationFlag = false, EspPlayerBotLabel = false, ESPTextSize = 100, EspAimArrow = false,
     ArrowOffscreenOnly = false, MenuLanguage = 2, MenuMode = 2, MenuPosX = - 1, MenuPosY = - 1, FpsPosX = - 1,
     FpsPosY = - 1, ArrowRadius = 170, ArrowSize = 26, ColorEnemyWHVis = 3, ColorEnemyWHOcc = 0, ColorBotWHVis = 2,
     ColorBotWHOcc = 4, GlowIntensity = 60, IpadViewScope = false, IpadScopeFOV = 90, RemoveRain = false,
@@ -199,23 +199,23 @@ end -- ================================================================
     OutlineThickness = 8, OutlineColor = 4, ProfileCustomization = false, CollectionHallUnlock = false,
     ProfileAccountLevel = 0, ProfilePlayMonths = 0, ProfileCurrentRank = 0, ProfileHighestRank = 0,
     ProfileSeasonPoints = 0, ProfileAchievePoints = 0, ProfileAceStars = 0, CollectionCustomLevel = 0, CollectionCustomScore = 0, CollectionExactScore = 0,
-    BottomCornerMode = 0, BottomCornerColor = 2,
+    BottomCornerMode = 0, BottomCornerColor = 2, BottomCornerTextBID = "", BottomCornerTextHour = "",
     DedektifBroadcast = false, HideHelmet = false, HideBackpack = false, HideArmor = false,
     MoveTrail = false, MoveTrailType = 2, EnemyAntenna = false, AutoHeadLock = false,
     UnlockAllPets = true, UnlockAllXSuitFeatures = true,
     SpecialGarageEdit = true, EspSkeletonThickness = 2, EspSkeletonColor = 3, EspMaxDistance = 300, VehicleMaxDistance = 400,
-    VehicleShowDistance = true, VehicleShowIcon = true, VehicleNativeMarkers = true, PlayerNativeMarkers = true,
-    ItemMaxDistance = 400, EspPlayerSkeleton = true, EspSkeletonSegmentColor = false, EspPlayer = true,
-    EspPlayerCount = true, EspPlayerName = true, EspPlayerHP = true, EspPlayerHPHorizontal = false, LessRecoil = false,
-    VerticalRecoil = false, HRecoilReduction = 80, VRecoilReduction = 80, EspPlayerTeam = true, EspPlayerWeapon = true,
-    EspPlayerDistance = true, EspPlayerLine = true, EspVehicle = true, EspVeh_Car = true, EspVeh_Moto = true,
-    EspVeh_Offroad = true, EspVeh_Boat = true, EspVeh_Heavy = true, EspVeh_WallHeavy = false, TargetFPS = 0,
-    UnlockFPS = false, IpadView = true, IpadViewVehicle = true, BulletTrackIcon = false, EspMinimap = true,
+    VehicleShowDistance = false, VehicleShowIcon = false, VehicleNativeMarkers = false, PlayerNativeMarkers = false,
+    ItemMaxDistance = 400, EspPlayerSkeleton = false, EspSkeletonSegmentColor = false, EspPlayer = false,
+    EspPlayerCount = false, EspPlayerName = false, EspPlayerHP = false, EspPlayerHPHorizontal = false, LessRecoil = false,
+    VerticalRecoil = false, HRecoilReduction = 80, VRecoilReduction = 80, EspPlayerTeam = false, EspPlayerWeapon = false,
+    EspPlayerDistance = false, EspPlayerLine = false, EspVehicle = false, EspVeh_Car = false, EspVeh_Moto = false,
+    EspVeh_Offroad = false, EspVeh_Boat = false, EspVeh_Heavy = false, EspVeh_WallHeavy = false, TargetFPS = 165,
+    UnlockFPS = true, IpadView = true, IpadViewVehicle = true, BulletTrackIcon = false, EspMinimap = false,
     FlashSpeed = false, FastCar = false, VehicleInstantStop = false, AutoHorn = false, FullGrip = true,
     AimMaxDistance = 500, AimWeaponProfiles = false, AimProfileGroup = 1, SpeedRunV2 = false, RainEffect = false,
     SnowEffect = false, SuperBullet = false, FastSwapWeapon = false, LessShake = false, GroupMap = false,
     GroupChar = true, GroupDisplay = true, GroupVehicle = true, GroupWeapon = false, BulletTrack = false,
-    RemoveGrass = false, RemoveTrees = false, RemoveFog = false, WallHackV2 = false, EspItem_Master = true,
+    RemoveGrass = false, RemoveTrees = false, RemoveFog = false, WallHackV2 = false, EspItem_Master = false,
     EspItem_AR = true, EspItem_Sniper = true, EspItem_SMG = false, EspItem_Shotgun = false, EspItem_LMG = false,
     EspItem_Pistol = true, EspItem_Melee = false, EspItem_Special = true, EspItem_Scope = true, EspItem_Grenade = false,
     FragFxScale = 500, EspItem_Med = false, EspItem_Gear = true, EspItem_GearWall = true, EspItem_Ammo = true,
@@ -4168,187 +4168,6 @@ end -- ================================================================
       end
     end
   end
-  local function SafeRemoveMark(mark)
-    if not mark then
-      return
-    end
-    pcall(function()
-      local InGameMarkTools = require("GameLua.Mod.BaseMod.Common.InGameMarkTools")
-      if InGameMarkTools and InGameMarkTools.HideMapMark then
-        InGameMarkTools.HideMapMark(mark)
-      end
-      if InGameMarkTools and InGameMarkTools.RemoveMapMark then
-        InGameMarkTools.RemoveMapMark(mark)
-      end
-    end)
-    _G.MWState.TrackedMarks[mark] = nil
-  end
-  local function GetSafeEnemyKey(enemy)
-    if Valid(enemy) then
-      if enemy.PlayerKey then
-        return tostring(enemy.PlayerKey)
-      end
-      if type(enemy.GetUniqueID) == "function" then
-        return tostring(enemy:GetUniqueID())
-      end
-    end
-    return tostring(enemy)
-  end
-  local function CheckIsAI(pawn, markData)
-    markData = markData or {}
-    local now = _G.RealNow()
-    if markData.AK_BOT_ACTOR == pawn and now < (markData.AK_BOT_NEXT or 0) then
-      return markData.AK_IS_BOT == true, markData.AK_BOT_KNOWN == true
-    end
-    local isAI, known = false, false
-    local primary, positive, negative = true, false, false
-    local secondaryPositive = false
-    local evidence = nil;
-    local flags = ""
-    local function native(object)
-      if not object then
-        return nil
-      end
-      local ok, value = pcall(function()
-        return object.Object
-      end)
-      return ok and value or object
-    end
-    local function stateValid(object)
-      if not object then
-        return false
-      end
-      local ok, value = pcall(Valid, native(object))
-      return ok and value == true
-    end
-    local function probe(object, key)
-      if not object then
-        return
-      end
-      local ok, value = pcall(function()
-        local member = object[key]
-        if type(member) == "function" then
-          return member(object)
-        end
-        return member
-      end)
-      if ok then
-        if value == true or value == 1 or value == false or value == 0 then
-          flags = flags .. key .. "=" .. tostring(value) .. ";"
-        end
-        if value == true or value == 1 then
-          if primary then
-            positive = true
-          else
-            secondaryPositive = true
-          end
-          evidence = evidence or key
-        elseif primary and (value == false or value == 0) then
-          negative = true
-        end
-      end
-      local objectNative = native(object)
-      if objectNative ~= object then
-        local nativeOK, nativeValue = pcall(function()
-          local member = objectNative[key]
-          if type(member) == "function" then
-            return member(objectNative)
-          end
-          return member
-        end)
-        if nativeOK then
-          if nativeValue == true or nativeValue == 1 or nativeValue == false or nativeValue == 0 then
-            flags = flags .. "native." .. key .. "=" .. tostring(nativeValue) .. ";"
-          end
-          if nativeValue == true or nativeValue == 1 then
-            if primary then
-              positive = true
-            else
-              secondaryPositive = true
-            end
-            evidence = evidence or key
-          elseif primary and (nativeValue == false or nativeValue == 0) then
-            negative = true
-          end
-        end
-      end
-    end
-    probe(pawn, "GetEnsure");
-    probe(pawn, "bEnsure")
-    primary = false probe(pawn, "bIsAI");
-    probe(pawn, "IsAI");
-    probe(pawn, "IsBot")
-    probe(pawn, "IsMLAIPlayerParam")
-    local state pcall(function()
-      state = pawn.PlayerState
-    end)
-    if not stateValid(state) then
-      pcall(function()
-        state = native(pawn).PlayerState
-      end)
-    end
-    if not stateValid(state) then
-      pcall(function()
-        if type(pawn.GetPlayerState) == "function" then
-          state = pawn:GetPlayerState()
-        end
-      end)
-    end
-    if not stateValid(state) then
-      pcall(function()
-        if type(pawn.GetPlayerStateSafety) == "function" then
-          state = pawn:GetPlayerStateSafety()
-        end
-      end)
-    end
-    if stateValid(state) then
-      primary = true probe(state, "bIsABot");
-      probe(state, "bIsBot");
-      probe(state, "IsBot")
-      primary = false
-    end
-    if not positive and not secondaryPositive then
-      local controller pcall(function()
-        if pawn.GetControllerSafety then
-          controller = pawn:GetControllerSafety()
-        end
-      end)
-      if stateValid(controller) and _G.Game and type(_G.Game.IsAIController) == 'function' then
-        local ok, value = pcall(_G.Game.IsAIController, _G.Game, native(controller))
-        if ok and value == true then
-          secondaryPositive = true;
-          evidence = 'AIController'
-        end
-      end
-    end
-    local conflict = negative and (positive or secondaryPositive)
-    if not conflict then
-      isAI = positive or secondaryPositive
-      known = isAI or (negative and stateValid(state))
-    end
-    if known then
-      if markData.AK_BOT_ACTOR ~= pawn or markData.AK_BOT_CANDIDATE ~= isAI then
-        markData.AK_BOT_CANDIDATE = isAI
-        markData.AK_BOT_SAMPLES = 1
-      else
-        markData.AK_BOT_SAMPLES = (markData.AK_BOT_SAMPLES or 0) + 1
-      end
-      known = markData.AK_BOT_SAMPLES >= 2
-    else
-      markData.AK_BOT_CANDIDATE = nil
-      markData.AK_BOT_SAMPLES = 0
-    end
-    markData.AK_BOT_SOURCE = conflict and 'conflicting_flags' or (known and (isAI and evidence or 'identity_negative') or 'pending')
-    markData.AK_BOT_FLAGS = flags
-    markData.AK_BOT_ACTOR = pawn
-    markData.AK_BOT_NEXT = now + .25
-    markData.AK_BOT_KNOWN = known
-    markData.AK_IS_BOT = known and isAI or nil
-    if known then
-      markData.AK_IS_BOT = isAI
-    end
-    return known and isAI or false, known
-  end
   _G.ApplyWeaponGlow = function(PlayerCharacter)
     local cfg = _G.MWConfig or {}
     local enabled = cfg.WeaponGlow == true or cfg.WeaponGlow == 1
@@ -4474,7 +4293,8 @@ end -- ================================================================
     AimTouchFOV = 30, AimTouchPrio = 1, AimTouchBone = 3, AimTouchCond = 1, AimTouchSpeed = 30, AimTouchDist = 500,
     AimTouchRecoil = 0, AimTouchMortarFOV = 360, WeaponGlowThickness = 1, WeaponGlowColor = 5, ColorV3Hidden = 1,
     ColorV3Visible = 2, ColorV3Thickness = 4, OutlineColor = 4, CharRotSpeed = 216, SuperBulletCount = 100,
-    FireRate = 0, FastCarLevel = 50, SpeedRunLevelV2 = 3.4, BottomCornerText = "", }
+    FireRate = 0, FastCarLevel = 50, SpeedRunLevelV2 = 3.4, BottomCornerText = "",
+    CustomDisplayName = "", CustomDisplayUID = "", }
   end
   do
     local S = {
@@ -5091,6 +4911,9 @@ end -- ================================================================
       refreshSettingKey("NeonAction_cycle_name")
       refreshSettingKey("NeonAction_custom_name")
       refreshSettingKey("ModMenu_FakeDisplayName")
+      if _G.XThrlenScheduleSave then
+        pcall(_G.XThrlenScheduleSave, 'setting')
+      end
       return N.Alias
     end
     function N.SetCustom(text)
@@ -5309,6 +5132,7 @@ end -- ================================================================
       end
       pcall(N.Tick)
       refreshUidSettingKeys()
+      if _G.XThrlenScheduleSave then pcall(_G.XThrlenScheduleSave, 'setting') end
       return N.Alias
     end
     function N.SetCustom(text)
@@ -5392,7 +5216,7 @@ end -- ================================================================
         N.ScanStatus = 'native_hooks_only';
         return
       end
-      N.Alias = N.Alias or randomUID()
+      N.EnsureAlias()
       local real = ownName()
       if type(real) ~= 'string' or real == '' then
         return
@@ -6428,17 +6252,6 @@ end -- ================================================================
         return ok, result
       end
       return true
-    end
-    function _G.XThrlenClearDisabledMinimap()
-      local M = _G.MinimapESP;
-      if not M then
-        return
-      end
-      for _, target in ipairs(M.targets or {}) do
-        if next(target.items or {}) or # (target.free or {}) > 0 then
-          M.Clear(target)
-        end
-      end
     end
     local _DISPLAY_TIMER_SPECS = {
 { 'LocalDisplayName', 'FakeDisplayName' },
@@ -7892,6 +7705,16 @@ end -- ================================================================
           _G.MWConfig[key] = (number and number == number and number ~= math.huge and number ~= - math.huge) and number or default
         end
       end
+      if type(ctd.CustomDisplayName) == 'string' and ctd.CustomDisplayName ~= '' then
+        if _G.XThrlenFakeDisplayName then
+          _G.XThrlenFakeDisplayName.Alias = ctd.CustomDisplayName
+        end
+        _G.BeysaName = _G.BeysaName or {}
+        _G.BeysaName.name = ctd.CustomDisplayName
+      end
+      if type(ctd.CustomDisplayUID) == 'string' and ctd.CustomDisplayUID ~= '' and _G.XThrlenFakeDisplayUID then
+        _G.XThrlenFakeDisplayUID.Alias = ctd.CustomDisplayUID
+      end
       _G.XThrlenSetMenuLanguage(rawget(_G, 'XThrlenPendingMenuLanguage') or _G.MWConfig.MenuLanguage, false)
       _G.SaveModSettings()
     end)
@@ -8022,852 +7845,6 @@ end -- ================================================================
       local _SpUI = AliasMap.Spacer or { moduleName = "client.slua.umg.NewSetting.Item.Setting_Spacer",
       path = "/Game/UMG/UI_BP/Setting25/Item/WBP_Setting_Spacer.WBP_Setting_Spacer", isSingleton = false,
       keyName = "Setting_Spacer", showVisibility = "DontCare" }
-      local StackESP = {
-{ Key = "ModMenu_EspItem_Ex", UI = AliasMap.TitleSwitcher, Text = 999100, ExpandIndex = 0, GetFunc = function()
-          return _G.MWConfig.EspItem_Master
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Master = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_AR", UI = AliasMap.Switcher, Text = 999101, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_AR
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_AR = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Sniper", UI = AliasMap.Switcher, Text = 999102, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Sniper
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Sniper = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_SMG", UI = AliasMap.Switcher, Text = 999103, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_SMG
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_SMG = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Shotgun", UI = AliasMap.Switcher, Text = 999104, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Shotgun
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Shotgun = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_LMG", UI = AliasMap.Switcher, Text = 999105, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_LMG
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_LMG = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Pistol", UI = AliasMap.Switcher, Text = 999106, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Pistol
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Pistol = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Melee", UI = AliasMap.Switcher, Text = 999107, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Melee
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Melee = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Special", UI = AliasMap.Switcher, Text = 999108, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Special
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Special = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Scope", UI = AliasMap.Switcher, Text = 999109, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Scope
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Scope = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Grenade", UI = AliasMap.Switcher, Text = 999110, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Grenade
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Grenade = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Med", UI = AliasMap.Switcher, Text = 999111, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Med
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Med = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Ammo", UI = AliasMap.Switcher, Text = 999217, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Ammo
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Ammo = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_ShopToken", UI = AliasMap.Switcher, Text = "Shop Token", ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_ShopToken
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_ShopToken = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_GasCan", UI = AliasMap.Switcher, Text = 999216, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_GasCan
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_GasCan = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_DeadBox", UI = AliasMap.Switcher, Text = 999212, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_DeadBox
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_DeadBox = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_Gear", UI = AliasMap.Switcher, Text = 999213, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_Gear
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_Gear = v
-          return true
-        end },
-{ Key = "ModMenu_EspItem_GearWall", UI = AliasMap.Switcher, Text = 999253, ExpandHandle = "ModMenu_EspItem_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspItem_GearWall
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspItem_GearWall = v
-          return true
-        end },
-{ UI = _SpUI },
-{ Key = "ModMenu_ESPVehicle_Ex", UI = AliasMap.TitleSwitcher, Text = 999112, ExpandIndex = 0, GetFunc = function()
-          return _G.MWConfig.EspVehicle
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspVehicle = v
-          return true
-        end },
-{ Key = "ModMenu_ESPVeh_Car", UI = AliasMap.Switcher, Text = 999113, ExpandHandle = "ModMenu_ESPVehicle_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspVeh_Car
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspVeh_Car = v
-          return true
-        end },
-{ Key = "ModMenu_ESPVeh_Moto", UI = AliasMap.Switcher, Text = 999114, ExpandHandle = "ModMenu_ESPVehicle_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspVeh_Moto
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspVeh_Moto = v
-          return true
-        end },
-{ Key = "ModMenu_ESPVeh_Offroad", UI = AliasMap.Switcher, Text = 999115, ExpandHandle = "ModMenu_ESPVehicle_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspVeh_Offroad
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspVeh_Offroad = v
-          return true
-        end },
-{ Key = "ModMenu_ESPVeh_Boat", UI = AliasMap.Switcher, Text = 999116, ExpandHandle = "ModMenu_ESPVehicle_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspVeh_Boat
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspVeh_Boat = v
-          return true
-        end },
-{ Key = "ModMenu_ESPVeh_Heavy", UI = AliasMap.Switcher, Text = 999117, ExpandHandle = "ModMenu_ESPVehicle_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspVeh_Heavy
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspVeh_Heavy = v
-          return true
-        end },
-{ Key = "ModMenu_ESPVeh_WallHeavy", UI = AliasMap.Switcher, Text = 999252, ExpandHandle = "ModMenu_ESPVehicle_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspVeh_WallHeavy
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspVeh_WallHeavy = v
-          return true
-        end },
-      }
-      local StackAimbot = {
-{ Key = "ModMenu_AT_Ex", UI = AliasMap.TitleSwitcher, Text = 999314, ExpandIndex = 0, GetFunc = function()
-          return _G.MWConfig.AimbotGroup
-        end, SetFunc = function(c, v)
-          _G.MWConfig.AimbotGroup = v
-          return true
-        end },
-{ Key = "ModMenu_AT_Enable", UI = AliasMap.Switcher, Text = 999118, ExpandHandle = "ModMenu_AT_Ex", GetFunc = function()
-          return _G.MWConfig.AimTouchEnable
-        end, SetFunc = function(c, v)
-          _G.MWConfig.AimTouchEnable = v
-          return true
-        end },
-{ Key = "ModMenu_BulletTrackIcon", UI = AliasMap.TitleSwitcher, Text = "MAGIC BULLET", ExpandIndex = 0,
-        GetFunc = function()
-          return _G.MWConfig.BulletTrack == true or _G.MWConfig.BulletTrack == 1
-        end, SetFunc = function(_, v)
-          local enabled = v == true or v == 1;
-          _G.MWConfig.BulletTrack = enabled;
-          if not enabled and _G.BulletTrackButton then
-            _G.BulletTrackButton.Hide()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_BulletTrackShowIcon", UI = AliasMap.Switcher, Text = "SHOW BULLET TRACK ICON", ExpandHandle = "ModMenu_BulletTrackIcon",
-        GetFunc = function()
-          return _G.MWConfig.BulletTrackIcon == true or _G.MWConfig.BulletTrackIcon == 1
-        end, SetFunc = function(_, v)
-          local enabled = v == true or v == 1;
-          _G.MWConfig.BulletTrackIcon = enabled;
-          if not enabled and _G.BulletTrackButton then
-            _G.BulletTrackButton.Hide()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_MagicHead", UI = AliasMap.Slider, Text = "HEAD HITBOX SCALE", MinValue = 0, MaxValue = 5,
-        ExpandHandle = "ModMenu_BulletTrackIcon", GetFunc = function()
-          return tonumber(_G.MWConfig.MagicHead) or 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.MagicHead = math.max(0, math.min(5, tonumber(v) or 1));
-          return true
-        end },
-{ Key = "ModMenu_MagicBody", UI = AliasMap.Slider, Text = "BODY HITBOX SCALE", MinValue = 0, MaxValue = 5,
-        ExpandHandle = "ModMenu_BulletTrackIcon", GetFunc = function()
-          return tonumber(_G.MWConfig.MagicBody) or 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.MagicBody = math.max(0, math.min(5, tonumber(v) or 1));
-          return true
-        end },
-{ Key = "ModMenu_MagicLegs", UI = AliasMap.Slider, Text = "LEGS HITBOX SCALE", MinValue = 0, MaxValue = 5,
-        ExpandHandle = "ModMenu_BulletTrackIcon", GetFunc = function()
-          return tonumber(_G.MWConfig.MagicLegs) or 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.MagicLegs = math.max(0, math.min(5, tonumber(v) or 1));
-          return true
-        end },
-{ Key = "ModMenu_AT_ShowFOV", UI = AliasMap.Switcher, Text = 999260, ExpandHandle = "ModMenu_AT_Ex",
-        GetFunc = function()
-          return _G.MWConfig.AimTouchShowFOV
-        end, SetFunc = function(c, v)
-          _G.MWConfig.AimTouchShowFOV = v
-          return true
-        end },
-{ Key = "ModMenu_AT_IgKnock", UI = AliasMap.Switcher, Text = 999120, ExpandHandle = "ModMenu_AT_Ex",
-        GetFunc = function()
-          return _G.MWConfig.AimTouchIgKnock
-        end, SetFunc = function(c, v)
-          _G.MWConfig.AimTouchIgKnock = v
-          return true
-        end },
-{ Key = "ModMenu_AT_IgBot", UI = AliasMap.Switcher, Text = 999121, ExpandHandle = "ModMenu_AT_Ex", GetFunc = function()
-          return _G.MWConfig.AimTouchIgBot
-        end, SetFunc = function(c, v)
-          _G.MWConfig.AimTouchIgBot = v
-          return true
-        end },
-{ Key = "ModMenu_AT_Vis", UI = AliasMap.Switcher, Text = 999122, ExpandHandle = "ModMenu_AT_Ex", GetFunc = function()
-          return _G.MWConfig.AimTouchVisCheck
-        end, SetFunc = function(c, v)
-          _G.MWConfig.AimTouchVisCheck = v
-          return true
-        end },
-{
-          Key = "ModMenu_AT_Cond",
-          UI = AliasMap.Switcher,
-          Text = 999126,
-          ExpandHandle = "ModMenu_AT_Ex",
-          SwitcherText = { [1] = 999210, [2] = 999211 },
-          SwitcherValue = { [1] = 1, [2] = 2 },
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchCond or 1
-          end,
-          SetFunc = function(c, v)
-            _G.MWState.CustomTextData.AimTouchCond = v
-            return true
-          end
-        },
-{
-          Key = "ModMenu_AT_Prio",
-          UI = AliasMap.Switcher,
-          Text = 999124,
-          ExpandHandle = "ModMenu_AT_Ex",
-          SwitcherText = { [1] = 999202, [2] = 999203, [3] = 999204, [4] = 999205 },
-          SwitcherValue = { [1] = 1, [2] = 2, [3] = 3, [4] = 4 },
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchPrio or 1
-          end,
-          SetFunc = function(c, v)
-            _G.MWState.CustomTextData.AimTouchPrio = v
-            return true
-          end
-        },
-{
-          Key = "ModMenu_AT_Bone",
-          UI = AliasMap.Switcher,
-          Text = 999125,
-          ExpandHandle = "ModMenu_AT_Ex",
-          SwitcherText = { [1] = 999206, [2] = 999315, [3] = 999207, [4] = 999208, [5] = 999209 },
-          SwitcherValue = { [1] = 1, [2] = 5, [3] = 2, [4] = 3, [5] = 4 },
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchBone or 2
-          end,
-          SetFunc = function(c, v)
-            _G.MWState.CustomTextData.AimTouchBone = v
-            return true
-          end
-        },
-{ Key = "ModMenu_AT_FOV", UI = AliasMap.Slider, Text = 999119, ExpandHandle = "ModMenu_AT_Ex", MinValue = 1,
-        MaxValue = 100, min = 1, max = 100, GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchFOV or 30
-        end, SetFunc = function(c, v)
-          _G.MWState.CustomTextData.AimTouchFOV = v
-          return true
-        end },
-{ Key = "ModMenu_AT_Spd", UI = AliasMap.Slider, Text = 999127, ExpandHandle = "ModMenu_AT_Ex", MinValue = 1,
-        MaxValue = 100, min = 1, max = 100, GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchSpeed or 30
-        end, SetFunc = function(c, v)
-          _G.MWState.CustomTextData.AimTouchSpeed = v
-          return true
-        end },
-{ Key = "ModMenu_GroupWeapon", UI = AliasMap.TitleSwitcher, Text = 999305, ExpandIndex = 0, GetFunc = function()
-          return _G.MWConfig.GroupWeapon
-        end, SetFunc = function(c, v)
-          _G.MWConfig.GroupWeapon = v
-          return true
-        end },
-{ Key = "ModMenu_Accuracy", UI = AliasMap.Switcher, Text = 999155, ExpandHandle = "ModMenu_GroupWeapon",
-        GetFunc = function()
-          return _G.MWConfig.Accuracy
-        end, SetFunc = function(c, v)
-          _G.MWConfig.Accuracy = v
-          return true
-        end },
-{ Key = "ModMenu_Crosshair", UI = AliasMap.Switcher, Text = 999156, ExpandHandle = "ModMenu_GroupWeapon",
-        GetFunc = function()
-          return _G.MWConfig.Crosshair
-        end, SetFunc = function(c, v)
-          _G.MWConfig.Crosshair = v
-          return true
-        end },
-{ Key = "ModMenu_GodMode", UI = AliasMap.Switcher, Text = "AUTO TAP", GetFunc = function()
-          return false
-        end, SetFunc = function()
-          _G.MWConfig.GodMode = false;
-          return true
-        end },
-{ Key = "ModMenu_AutoTapInterval", UI = AliasMap.Slider, Text = "AUTO TAP INTERVAL (MS)", MinValue = 50,
-        MaxValue = 1000, GetFunc = function()
-          return 100
-        end, SetFunc = function()
-          return false
-        end },
-{ Key = "ModMenu_AT_Mortar", UI = AliasMap.Switcher, Text = 999151, ExpandHandle = "ModMenu_GroupWeapon",
-        GetFunc = function()
-          return _G.MWConfig.AimTouchMortar
-        end, SetFunc = function(c, v)
-          _G.MWConfig.AimTouchMortar = v
-          return true
-        end },
-      }
-      for _, row in ipairs( {
-{ Key = "ModMenu_V33_Hip_Enable", UI = AliasMap.TitleSwitcher, Text = "Hipfire Aim", ExpandIndex = 0,
-        GetFunc = function()
-          return _G.MWConfig.AimTouchHipfire == true or _G.MWConfig.AimTouchHipfire == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchHipfire = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchHipfire and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Hip_IgKnock", UI = AliasMap.Switcher, Text = "Ignore Knocked", GetFunc = function()
-          return _G.MWConfig.AimTouchHipIgKnock == true or _G.MWConfig.AimTouchHipIgKnock == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchHipIgKnock = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchHipIgKnock and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Hip_IgBot", UI = AliasMap.Switcher, Text = "Ignore Bots", GetFunc = function()
-          return _G.MWConfig.AimTouchHipIgBot == true or _G.MWConfig.AimTouchHipIgBot == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchHipIgBot = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchHipIgBot and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Hip_VisCheck", UI = AliasMap.Switcher, Text = "Visibility Check", GetFunc = function()
-          return _G.MWConfig.AimTouchHipVisCheck == true or _G.MWConfig.AimTouchHipVisCheck == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchHipVisCheck = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchHipVisCheck and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{
-          Key = "ModMenu_V33_Hip_Prio",
-          UI = AliasMap.Switcher,
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Crosshair", "Distance", "Health", "HP ratio" },
-          Text = "Target Priority",
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchHipPrio or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWState.CustomTextData.AimTouchHipPrio = math.max(1, math.min(4, tonumber(v) or 1));
-            if _G.XThrlenClearAimRuntime then
-              _G.XThrlenClearAimRuntime()
-            end;
-            return true
-          end
-        },
-{
-          Key = "ModMenu_V33_Hip_Bone",
-          UI = AliasMap.Switcher,
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Head", "Chest", "Stomach", "Pelvis" },
-          Text = "Aim Bone",
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchHipBone or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWState.CustomTextData.AimTouchHipBone = math.max(1, math.min(4, tonumber(v) or 1));
-            if _G.XThrlenClearAimRuntime then
-              _G.XThrlenClearAimRuntime()
-            end;
-            return true
-          end
-        },
-{ Key = "ModMenu_V33_Hip_Speed", UI = AliasMap.Slider, MinValue = 1, MaxValue = 100, Text = "Smoothness",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchHipSpeed or 50
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchHipSpeed = math.max(1, math.min(100, tonumber(v) or 50));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Hip_Dist", UI = AliasMap.Slider, MinValue = 1, MaxValue = 500, Text = "Aim distance (m)",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchHipDist or 250
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchHipDist = math.max(1, math.min(500, tonumber(v) or 250));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Hip_FOV", UI = AliasMap.Slider, MinValue = 1, MaxValue = 100, Text = "FOV", GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchHipFOV or 30
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchHipFOV = math.max(1, math.min(100, tonumber(v) or 30));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_SG_Enable", UI = AliasMap.TitleSwitcher, Text = "Shotgun Aim", ExpandIndex = 0,
-        GetFunc = function()
-          return _G.MWConfig.AimTouchSG == true or _G.MWConfig.AimTouchSG == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSG = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchSG and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_SG_IgKnock", UI = AliasMap.Switcher, Text = "Ignore Knocked", GetFunc = function()
-          return _G.MWConfig.AimTouchSGIgKnock == true or _G.MWConfig.AimTouchSGIgKnock == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSGIgKnock = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchSGIgKnock and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_SG_IgBot", UI = AliasMap.Switcher, Text = "Ignore Bots", GetFunc = function()
-          return _G.MWConfig.AimTouchSGIgBot == true or _G.MWConfig.AimTouchSGIgBot == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSGIgBot = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchSGIgBot and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_SG_VisCheck", UI = AliasMap.Switcher, Text = "Visibility Check", GetFunc = function()
-          return _G.MWConfig.AimTouchSGVisCheck == true or _G.MWConfig.AimTouchSGVisCheck == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSGVisCheck = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchSGVisCheck and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_SG_AutoFire", UI = AliasMap.Switcher, Text = "Auto fire", GetFunc = function()
-          return _G.MWConfig.AimTouchSGAutoFire == true or _G.MWConfig.AimTouchSGAutoFire == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSGAutoFire = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchSGAutoFire and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_SG_OnlyFire", UI = AliasMap.Switcher, Text = "AIM WHEN FIRING", ExpandHandle = "ModMenu_V33_SG_Enable",
-        GetFunc = function()
-          return _G.MWConfig.AimTouchSGOnlyFire == true or _G.MWConfig.AimTouchSGOnlyFire == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSGOnlyFire = v == true or v == 1;
-          return true
-        end },
-{
-          Key = "ModMenu_V33_SG_Prio",
-          UI = AliasMap.Switcher,
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Crosshair", "Distance", "Health", "HP ratio" },
-          Text = "Target Priority",
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchSGPrio or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWState.CustomTextData.AimTouchSGPrio = math.max(1, math.min(4, tonumber(v) or 1));
-            if _G.XThrlenClearAimRuntime then
-              _G.XThrlenClearAimRuntime()
-            end;
-            return true
-          end
-        },
-{
-          Key = "ModMenu_V33_SG_Bone",
-          UI = AliasMap.Switcher,
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Head", "Chest", "Stomach", "Pelvis" },
-          Text = "Aim Bone",
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchSGBone or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWState.CustomTextData.AimTouchSGBone = math.max(1, math.min(4, tonumber(v) or 1));
-            if _G.XThrlenClearAimRuntime then
-              _G.XThrlenClearAimRuntime()
-            end;
-            return true
-          end
-        },
-{ Key = "ModMenu_V33_SG_Speed", UI = AliasMap.Slider, MinValue = 1, MaxValue = 100, Text = "Smoothness",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchSGSpeed or 50
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchSGSpeed = math.max(1, math.min(100, tonumber(v) or 50));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_SG_Dist", UI = AliasMap.Slider, MinValue = 1, MaxValue = 500, Text = "Aim distance (m)",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchSGDist or 250
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchSGDist = math.max(1, math.min(500, tonumber(v) or 250));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_SG_FOV", UI = AliasMap.Slider, MinValue = 1, MaxValue = 100, Text = "FOV", GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchSGFOV or 30
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchSGFOV = math.max(1, math.min(100, tonumber(v) or 30));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Scope_Enable", UI = AliasMap.TitleSwitcher, Text = "Scope Aim", ExpandIndex = 0,
-        GetFunc = function()
-          return _G.MWConfig.AimTouchScopeAll == true or _G.MWConfig.AimTouchScopeAll == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchScopeAll = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchScopeAll and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Scope_IgKnock", UI = AliasMap.Switcher, Text = "Ignore Knocked", GetFunc = function()
-          return _G.MWConfig.AimTouchScopeIgKnock == true or _G.MWConfig.AimTouchScopeIgKnock == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchScopeIgKnock = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchScopeIgKnock and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Scope_IgBot", UI = AliasMap.Switcher, Text = "Ignore Bots", GetFunc = function()
-          return _G.MWConfig.AimTouchScopeIgBot == true or _G.MWConfig.AimTouchScopeIgBot == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchScopeIgBot = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchScopeIgBot and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Scope_VisCheck", UI = AliasMap.Switcher, Text = "Visibility Check", GetFunc = function()
-          return _G.MWConfig.AimTouchScopeVisCheck == true or _G.MWConfig.AimTouchScopeVisCheck == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchScopeVisCheck = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchScopeVisCheck and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{
-          Key = "ModMenu_V33_Scope_Prio",
-          UI = AliasMap.Switcher,
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Crosshair", "Distance", "Health", "HP ratio" },
-          Text = "Target Priority",
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchScopePrio or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWState.CustomTextData.AimTouchScopePrio = math.max(1, math.min(4, tonumber(v) or 1));
-            if _G.XThrlenClearAimRuntime then
-              _G.XThrlenClearAimRuntime()
-            end;
-            return true
-          end
-        },
-{
-          Key = "ModMenu_V33_Scope_Bone",
-          UI = AliasMap.Switcher,
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Head", "Chest", "Stomach", "Pelvis" },
-          Text = "Aim Bone",
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchScopeBone or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWState.CustomTextData.AimTouchScopeBone = math.max(1, math.min(4, tonumber(v) or 1));
-            if _G.XThrlenClearAimRuntime then
-              _G.XThrlenClearAimRuntime()
-            end;
-            return true
-          end
-        },
-{ Key = "ModMenu_V33_Scope_Speed", UI = AliasMap.Slider, MinValue = 1, MaxValue = 100, Text = "Smoothness",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchScopeSpeed or 50
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchScopeSpeed = math.max(1, math.min(100, tonumber(v) or 50));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Scope_Dist", UI = AliasMap.Slider, MinValue = 1, MaxValue = 500, Text = "Aim distance (m)",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchScopeDist or 250
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchScopeDist = math.max(1, math.min(500, tonumber(v) or 250));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Scope_FOV", UI = AliasMap.Slider, MinValue = 1, MaxValue = 100, Text = "FOV", GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchScopeFOV or 30
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchScopeFOV = math.max(1, math.min(100, tonumber(v) or 30));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Scope_Pred", UI = AliasMap.Slider, MinValue = 0, MaxValue = 100, Text = "Movement prediction",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchScopePred or 0
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchScopePred = math.max(0, math.min(100, tonumber(v) or 0));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Scope_Recoil", UI = AliasMap.Slider, MinValue = 0, MaxValue = 50, Text = "Auto recoil compensation",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchScopeRecoil or 0
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchScopeRecoil = math.max(0, math.min(50, tonumber(v) or 0));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Sniper_Enable", UI = AliasMap.TitleSwitcher, Text = "Sniper Aim", ExpandIndex = 0,
-        GetFunc = function()
-          return _G.MWConfig.AimTouchScopeSniper == true or _G.MWConfig.AimTouchScopeSniper == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchScopeSniper = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchScopeSniper and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Sniper_IgKnock", UI = AliasMap.Switcher, Text = "Ignore Knocked", GetFunc = function()
-          return _G.MWConfig.AimTouchSniperIgKnock == true or _G.MWConfig.AimTouchSniperIgKnock == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSniperIgKnock = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchSniperIgKnock and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Sniper_IgBot", UI = AliasMap.Switcher, Text = "Ignore Bots", GetFunc = function()
-          return _G.MWConfig.AimTouchSniperIgBot == true or _G.MWConfig.AimTouchSniperIgBot == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSniperIgBot = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchSniperIgBot and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Sniper_VisCheck", UI = AliasMap.Switcher, Text = "Visibility Check", GetFunc = function()
-          return _G.MWConfig.AimTouchSniperVisCheck == true or _G.MWConfig.AimTouchSniperVisCheck == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchSniperVisCheck = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchSniperVisCheck and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{
-          Key = "ModMenu_V33_Sniper_Prio",
-          UI = AliasMap.Switcher,
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Crosshair", "Distance", "Health", "HP ratio" },
-          Text = "Target Priority",
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchSniperPrio or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWState.CustomTextData.AimTouchSniperPrio = math.max(1, math.min(4, tonumber(v) or 1));
-            if _G.XThrlenClearAimRuntime then
-              _G.XThrlenClearAimRuntime()
-            end;
-            return true
-          end
-        },
-{
-          Key = "ModMenu_V33_Sniper_Bone",
-          UI = AliasMap.Switcher,
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Head", "Chest", "Stomach", "Pelvis" },
-          Text = "Aim Bone",
-          GetFunc = function()
-            return _G.MWState.CustomTextData.AimTouchSniperBone or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWState.CustomTextData.AimTouchSniperBone = math.max(1, math.min(4, tonumber(v) or 1));
-            if _G.XThrlenClearAimRuntime then
-              _G.XThrlenClearAimRuntime()
-            end;
-            return true
-          end
-        },
-{ Key = "ModMenu_V33_Sniper_Speed", UI = AliasMap.Slider, MinValue = 1, MaxValue = 100, Text = "Smoothness",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchSniperSpeed or 50
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchSniperSpeed = math.max(1, math.min(100, tonumber(v) or 50));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Sniper_Dist", UI = AliasMap.Slider, MinValue = 1, MaxValue = 500, Text = "Aim distance (m)",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchSniperDist or 250
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchSniperDist = math.max(1, math.min(500, tonumber(v) or 250));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Sniper_FOV", UI = AliasMap.Slider, MinValue = 1, MaxValue = 100, Text = "FOV", GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchSniperFOV or 30
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchSniperFOV = math.max(1, math.min(100, tonumber(v) or 30));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Sniper_Pred", UI = AliasMap.Slider, MinValue = 0, MaxValue = 100, Text = "Movement prediction",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchSniperPred or 0
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchSniperPred = math.max(0, math.min(100, tonumber(v) or 0));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Mortar_Enable", UI = AliasMap.TitleSwitcher, Text = "Mortar Aim", ExpandIndex = 0,
-        GetFunc = function()
-          return _G.MWConfig.AimTouchMortar == true or _G.MWConfig.AimTouchMortar == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimTouchMortar = (v == true or v == 1);
-          if not _G.MWConfig.AimTouchMortar and _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Mortar_FOV", UI = AliasMap.Slider, MinValue = 1, MaxValue = 360, Text = "FOV", GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchMortarFOV or 360
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchMortarFOV = math.max(1, math.min(360, tonumber(v) or 360));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_V33_Mortar_Pred", UI = AliasMap.Slider, MinValue = 0, MaxValue = 100, Text = "Movement prediction",
-        GetFunc = function()
-          return _G.MWState.CustomTextData.AimTouchMortarPred or 0
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.AimTouchMortarPred = math.max(0, math.min(100, tonumber(v) or 0));
-          if _G.XThrlenClearAimRuntime then
-            _G.XThrlenClearAimRuntime()
-          end;
-          return true
-        end },
-      }) do
-        StackAimbot[ # StackAimbot + 1] = row
-      end
-      StackAimbot[ # StackAimbot + 1] = { Key = "ModMenu_AutoHeadLock", UI = AliasMap.Switcher, Text = "Auto Head Lock",
-        GetFunc = function()
-          return _G.MWConfig.AutoHeadLock == true
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AutoHeadLock = (v == true or v == 1)
-          if _G.XThrlenAutoHeadLock and _G.XThrlenAutoHeadLock.Tick then
-            pcall(_G.XThrlenAutoHeadLock.Tick)
-          end
-          return true
-        end }
       local StackSkin = {
 { Key = "ModMenu_ProfileCustomization", UI = AliasMap.Switcher, Text = "Unlock profile customization",
         GetFunc = function()
@@ -9286,155 +8263,11 @@ end -- ================================================================
         end },
       }
       local StackCombat = {
-{ Key = "ModMenu_FPSPing", UI = AliasMap.Switcher, Text = "HIỂN THỊ FPS", GetFunc = function()
-          return _G.MWConfig.FPSPingHUD == true or _G.MWConfig.FPSPingHUD == 1
-        end, SetFunc = function(_, v)
-          _G.MWConfig.FPSPingHUD = (v == true or v == 1)
-          if not _G.MWConfig.FPSPingHUD and _G.XThrlenFPSHUD then
-            _G.XThrlenFPSHUD.Stop()
-          end
-          if _G.FpsButton then
-            _G.FpsButton.t = - 1;
-            _G.FpsButton.NextTextAt = 0;
-            _G.FpsButton.Visible = nil
-            if _G.FpsButton.Sync then
-              _G.FpsButton.Sync()
-            end
-          end
-          return true
-        end },
-{ Key = "ModMenu_MoveMenuBar", UI = AliasMap.Switcher, Text = "DI CHUYỂN THANH MENU UI", GetFunc = function()
-          return _G.MWConfig.MoveMenuBar == true or _G.MWConfig.MoveMenuBar == 1
-        end, SetFunc = function(_, v)
-          return _G.XThrlenNeonUIDrag.SetLauncherMovable(v)
-        end },
-{ Key = "ModMenu_GraphicsCustomize", UI = AliasMap.Switcher, Text = "TÙY CHỈNH ĐỒ HỌA", GetFunc = function()
-          return _G.MWConfig.GraphicsCustomize
-        end, SetFunc = function(_, v)
-          return _G.XThrlenGraphics.Set('GraphicsCustomize', v)
-        end },
-{ Key = "ModMenu_GraphicsGloveLOD", UI = AliasMap.Switcher, Text = "LOD thấp cho găng tay", GetFunc = function()
-          return _G.MWConfig.GraphicsGloveLOD
-        end, SetFunc = function(_, v)
-          return _G.XThrlenGraphics.Set('GraphicsGloveLOD', v)
-        end },
-{
-          Key = "ModMenu_GraphicsResolution",
-          UI = AliasMap.Switcher,
-          Text = "Độ phân giải render",
-          SwitcherValue = { 1, 2, 3, 4, 5, 6, 7 },
-          SwitcherText = { "Theo game", "50%", "60%", "70%", "80%", "90%", "100%" },
-          GetFunc = function()
-            return _G.MWConfig.GraphicsResolution or 1
-          end,
-          SetFunc = function(_, v)
-            return _G.XThrlenGraphics.Set("GraphicsResolution", v)
-          end
-        },
-{
-          Key = "ModMenu_GraphicsShadow",
-          UI = AliasMap.Switcher,
-          Text = "Chất lượng bóng",
-          SwitcherValue = { 1, 2, 3, 4, 5, 6, 7 },
-          SwitcherText = { "Theo game", "Tắt", "1", "2", "3", "4", "5" },
-          GetFunc = function()
-            return _G.MWConfig.GraphicsShadow or 1
-          end,
-          SetFunc = function(_, v)
-            return _G.XThrlenGraphics.Set("GraphicsShadow", v)
-          end
-        },
-{
-          Key = "ModMenu_GraphicsBloom",
-          UI = AliasMap.Switcher,
-          Text = "Độ lóe sáng Bloom",
-          SwitcherValue = { 1, 2, 3, 4, 5, 6, 7 },
-          SwitcherText = { "Theo game", "Tắt", "1", "2", "3", "4", "5" },
-          GetFunc = function()
-            return _G.MWConfig.GraphicsBloom or 1
-          end,
-          SetFunc = function(_, v)
-            return _G.XThrlenGraphics.Set("GraphicsBloom", v)
-          end
-        },
-{
-          Key = "ModMenu_GraphicsDOF",
-          UI = AliasMap.Switcher,
-          Text = "Độ sâu trường ảnh",
-          SwitcherValue = { 1, 2, 3, 4, 5 },
-          SwitcherText = { "Theo game", "Tắt", "1", "2", "3" },
-          GetFunc = function()
-            return _G.MWConfig.GraphicsDOF or 1
-          end,
-          SetFunc = function(_, v)
-            return _G.XThrlenGraphics.Set("GraphicsDOF", v)
-          end
-        },
-{
-          Key = "ModMenu_GraphicsPost",
-          UI = AliasMap.Switcher,
-          Text = "Chất lượng hậu kỳ",
-          SwitcherValue = { 1, 2, 3, 4, 5 },
-          SwitcherText = { "Theo game", "Thấp nhất", "Thấp", "Vừa", "Cao" },
-          GetFunc = function()
-            return _G.MWConfig.GraphicsPost or 1
-          end,
-          SetFunc = function(_, v)
-            return _G.XThrlenGraphics.Set("GraphicsPost", v)
-          end
-        },
-{
-          Key = "ModMenu_GraphicsAA",
-          UI = AliasMap.Switcher,
-          Text = "Khử răng cưa MSAA",
-          SwitcherValue = { 1, 2, 3, 4 },
-          SwitcherText = { "Theo game", "1x", "2x", "4x" },
-          GetFunc = function()
-            return _G.MWConfig.GraphicsAA or 1
-          end,
-          SetFunc = function(_, v)
-            return _G.XThrlenGraphics.Set("GraphicsAA", v)
-          end
-        },
-{
-          Key = "ModMenu_GraphicsAnisotropy",
-          UI = AliasMap.Switcher,
-          Text = "Lọc texture",
-          SwitcherValue = { 1, 2, 3, 4, 5 },
-          SwitcherText = { "Theo game", "1x", "2x", "4x", "8x" },
-          GetFunc = function()
-            return _G.MWConfig.GraphicsAnisotropy or 1
-          end,
-          SetFunc = function(_, v)
-            return _G.XThrlenGraphics.Set("GraphicsAnisotropy", v)
-          end
-        },
-{ Key = "ModMenu_LowSpec", UI = AliasMap.Switcher, Text = "LOW SPEC CONFIG", GetFunc = function()
-          return _G.XThrlenLowSpecEnabled()
-        end, SetFunc = function(_, v)
-          return _G.XThrlenSetLowSpecMode(v)
-        end },
-{ Key = "ModMenu_FakeUID", UI = AliasMap.Switcher, Text = "Fake UID (experimental)", GetFunc = function()
-          return _G.MWConfig.FakeUID == true
-        end, SetFunc = function(_, v)
-          local enabled = v == true or v == 1
-          if enabled and not XThrlenNeonAuthorized() then
-            return false
-          end
-          _G.MWConfig.FakeUID = enabled
-          local U = _G.XThrlenUIDGetterTrace;
-          if U then
-            pcall(U.Refresh)
-          end
-          return true
-        end },
-{ Key = "ModMenu_FakeHWID", UI = AliasMap.Switcher, Text = "Fake HWID", GetFunc = function()
+        { Key = "ModMenu_FakeHWID", UI = AliasMap.Switcher, Text = "Fake HWID", GetFunc = function()
           return _G.MWConfig.FakeHWID == true
         end, SetFunc = function(_, v)
           local F = _G.XThrlenFakeHWID
-          if not F then
-            return false
-          end
+          if not F then return false end
           local ok, reason = F.SetEnabled(v)
           if _G.MWNotify then
             if not ok then
@@ -9445,190 +8278,33 @@ end -- ================================================================
           end
           return ok
         end },
-{ Key = "ModMenu_IpadViewScope", UI = AliasMap.Switcher, Text = "iPad view while aiming", GetFunc = function()
-          return _G.MWConfig.IpadViewScope
-        end, SetFunc = function(_, v)
-          _G.MWConfig.IpadViewScope = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_RemoveRain", UI = AliasMap.Switcher, Text = "Remove rain / weather", GetFunc = function()
-          return _G.MWConfig.RemoveRain
-        end, SetFunc = function(_, v)
-          _G.MWConfig.RemoveRain = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_BrightNight", UI = AliasMap.Switcher, Text = "Bright night", GetFunc = function()
-          return _G.MWConfig.BrightNight
-        end, SetFunc = function(_, v)
-          _G.MWConfig.BrightNight = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_IpadScopeFOV", UI = AliasMap.Slider, Text = "Aiming camera distance", MinValue = 30,
-        MaxValue = 120, GetFunc = function()
-          return _G.MWConfig.IpadScopeFOV or 90
-        end, SetFunc = function(_, v)
-          _G.MWConfig.IpadScopeFOV = math.max(30, math.min(120, tonumber(v) or 90));
-          return true
-        end },
-{ Key = "ModMenu_IpadViewFOV2", UI = AliasMap.Slider, Text = "Character camera FOV", MinValue = 90, MaxValue = 140,
-        GetFunc = function()
-          return math.max(90, math.min(140, tonumber(_G.MWState.CustomTextData.IpadCameraFOV) or 120))
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.IpadCameraFOV = math.max(90, math.min(140, tonumber(v) or 120));
-          local c = _G.XThrlenNeonCameraView;
-          if c then
-            c.NextTick = 0
-          end;
-          return true
-        end },
-{ Key = "ModMenu_IpadVehicleFOV2", UI = AliasMap.Slider, Text = "Vehicle camera FOV", MinValue = 90,
-        MaxValue = 140, GetFunc = function()
-          return math.max(90, math.min(140, tonumber(_G.MWState.CustomTextData.IpadVehicleCameraFOV) or 120))
-        end, SetFunc = function(_, v)
-          _G.MWState.CustomTextData.IpadVehicleCameraFOV = math.max(90, math.min(140, tonumber(v) or 120));
-          local c = _G.XThrlenNeonCameraView;
-          if c then
-            c.NextTick = 0
-          end;
-          return true
-        end },
-{
+        {
           Key = "ModMenu_TargetFPS",
           UI = AliasMap.Switcher,
           Text = "Target FPS",
           SwitcherText = { "Game default", "60 FPS", "90 FPS", "120 FPS", "144 FPS", "165 FPS" },
           SwitcherValue = { 0, 60, 90, 120, 144, 165 },
-          GetFunc = function()
-            return _G.MWConfig.TargetFPS or 0
-          end,
+          GetFunc = function() return _G.MWConfig.TargetFPS or 0 end,
           SetFunc = function(_, v)
-            _G.MWConfig.TargetFPS = tonumber(v) or 0;
-            _G.MWConfig.UnlockFPS = _G.MWConfig.TargetFPS > 0;
-            if not _G.MWConfig.UnlockFPS and _G.XThrlenNeonRestoreFPS then
-              _G.XThrlenNeonRestoreFPS()
-            end;
-            _G.MWState.GraphicsUnlocked = false;
+            _G.MWConfig.TargetFPS = tonumber(v) or 0
+            _G.MWConfig.UnlockFPS = _G.MWConfig.TargetFPS > 0
+            _G.MWState.GraphicsUnlocked = false
             return true
           end
         },
-{
-          Key = "ModMenu_EspRefreshRate",
-          UI = AliasMap.Switcher,
-          Text = "ESP refresh rate",
-          SwitcherText = { "Follow game", "60 Hz", "90 Hz", "120 Hz", "144 Hz" },
-          SwitcherValue = { 0, 60, 90, 120, 144 },
-          GetFunc = function()
-            local v = tonumber(_G.MWConfig.EspRefreshRate) or 0;
-            if v == 30 then
-              _G.MWConfig.EspRefreshRate = 0;
-              v = 0
-            end;
-            return v
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.EspRefreshRate = tonumber(v) or 0;
-            return true
-          end
-        },
-{ Key = "ModMenu_FragFxScale", UI = AliasMap.Slider, Text = "Explosion effect size (%)", MinValue = 100,
-        MaxValue = 500, GetFunc = function()
-          return tonumber(_G.MWConfig.FragFxScale) or 500
-        end, SetFunc = function(_, v)
-          _G.MWConfig.FragFxScale = math.max(100, math.min(500, tonumber(v) or 500));
-          return true
-        end },
-{ Key = "ModMenu_AimMaxDistance", UI = AliasMap.Slider, Text = "Aim distance (m)", MinValue = 20, MaxValue = 1000,
-        GetFunc = function()
-          return _G.MWConfig.AimMaxDistance or 500
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimMaxDistance = math.max(20, math.min(1000, tonumber(v) or 500));
-          return true
-        end },
-{ Key = "ModMenu_AimWeaponProfiles", UI = AliasMap.Switcher, Text = "Per-weapon aim profiles", GetFunc = function()
-          return _G.MWConfig.AimWeaponProfiles == true
-        end, SetFunc = function(_, v)
-          _G.MWConfig.AimWeaponProfiles = (v == true or v == 1);
-          return true
-        end },
-{
-          Key = "ModMenu_AimProfileGroup",
-          UI = AliasMap.Switcher,
-          Text = "Weapon group",
-          SwitcherValue = { 1, 2, 3, 4, 5, 6, 7 },
-          SwitcherText = { "AR", "SMG", "Sniper", "Shotgun", "LMG", "Pistol", "Other" },
-          GetFunc = function()
-            return _G.MWConfig.AimProfileGroup or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.AimProfileGroup = math.max(1, math.min(7, math.floor(tonumber(v) or 1)));
-            return true
-          end
-        },
-{
-          Key = "ModMenu_AimProfileFOV",
-          UI = AliasMap.Slider,
-          Text = "Profile FOV",
-          MinValue = 1,
-          MaxValue = 100,
-          GetFunc = function()
-            local g = ( { "AR", "SMG", "SR", "SG", "LMG", "PISTOL", "OTHER" })[_G.MWConfig.AimProfileGroup or 1] or "AR";
-            return _G.MWConfig["AimProfile_" .. g .. "_FOV"] or 30
-          end,
-          SetFunc = function(_, v)
-            local g = ( { "AR", "SMG", "SR", "SG", "LMG", "PISTOL", "OTHER" })[_G.MWConfig.AimProfileGroup or 1] or "AR";
-            _G.MWConfig["AimProfile_" .. g .. "_FOV"] = math.max(1, math.min(100, math.floor(tonumber(v) or 30)));
-            return true
-          end
-        },
-{
-          Key = "ModMenu_AimProfileSpeed",
-          UI = AliasMap.Slider,
-          Text = "Profile smoothness",
-          MinValue = 1,
-          MaxValue = 100,
-          GetFunc = function()
-            local g = ( { "AR", "SMG", "SR", "SG", "LMG", "PISTOL", "OTHER" })[_G.MWConfig.AimProfileGroup or 1] or "AR";
-            return _G.MWConfig["AimProfile_" .. g .. "_Speed"] or 30
-          end,
-          SetFunc = function(_, v)
-            local g = ( { "AR", "SMG", "SR", "SG", "LMG", "PISTOL", "OTHER" })[_G.MWConfig.AimProfileGroup or 1] or "AR";
-            _G.MWConfig["AimProfile_" .. g .. "_Speed"] = math.max(1, math.min(100, math.floor(tonumber(v) or 30)));
-            return true
-          end
-        },
-{
-          Key = "ModMenu_AimProfileBone",
-          UI = AliasMap.Switcher,
-          Text = "Profile aim bone",
-          SwitcherValue = { 1, 2, 3, 4, 5 },
-          SwitcherText = { "Head", "Chest", "Stomach", "Pelvis", "Neck" },
-          GetFunc = function()
-            local g = ( { "AR", "SMG", "SR", "SG", "LMG", "PISTOL", "OTHER" })[_G.MWConfig.AimProfileGroup or 1] or "AR";
-            return _G.MWConfig["AimProfile_" .. g .. "_Bone"] or 2
-          end,
-          SetFunc = function(_, v)
-            local g = ( { "AR", "SMG", "SR", "SG", "LMG", "PISTOL", "OTHER" })[_G.MWConfig.AimProfileGroup or 1] or "AR";
-            _G.MWConfig["AimProfile_" .. g .. "_Bone"] = math.max(1, math.min(5, math.floor(tonumber(v) or 2)));
-            return true
-          end
-        },
-{ Key = "ModMenu_FakeDisplayUID", UI = AliasMap.Switcher, Text = "Fake Display UID", GetFunc = function()
+        { Key = "ModMenu_FakeDisplayUID", UI = AliasMap.Switcher, Text = "Fake Display UID", GetFunc = function()
           return _G.MWConfig.FakeDisplayUID == true
         end, SetFunc = function(context, value)
-          if value == nil then
-            value = context
-          end;
+          if value == nil then value = context end
           return _G.XThrlenFakeDisplayUID.SetEnabled(value)
         end },
-{
+        {
           Key = "ModMenu_BottomCornerMode",
           UI = AliasMap.Switcher,
           Text = "Bottom-left screen text",
           SwitcherValue = { 0, 1, 2 },
           SwitcherText = { "Mặc định game", "Chữ tùy chỉnh", "Ẩn góc trái" },
-          GetFunc = function()
-            return tonumber(_G.MWConfig.BottomCornerMode) or 0
-          end,
+          GetFunc = function() return tonumber(_G.MWConfig.BottomCornerMode) or 0 end,
           SetFunc = function(_, v)
             _G.MWConfig.BottomCornerMode = math.max(0, math.min(2, math.floor(tonumber(v) or 0)))
             if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Apply then
@@ -9638,15 +8314,13 @@ end -- ================================================================
             return true
           end
         },
-{
+        {
           Key = "ModMenu_BottomCornerColor",
           UI = AliasMap.Switcher,
           Text = "Bottom-left text color",
           SwitcherValue = { 1, 2, 3, 4, 5, 6 },
           SwitcherText = { "Trắng", "Vàng kim", "Xanh lá", "Cyan", "Đỏ", "Hồng" },
-          GetFunc = function()
-            return tonumber(_G.MWConfig.BottomCornerColor) or 2
-          end,
+          GetFunc = function() return tonumber(_G.MWConfig.BottomCornerColor) or 2 end,
           SetFunc = function(_, v)
             _G.MWConfig.BottomCornerColor = math.max(1, math.min(6, math.floor(tonumber(v) or 2)))
             if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Apply then
@@ -9656,568 +8330,84 @@ end -- ================================================================
             return true
           end
         },
-{ Key = "ModMenu_FakeDisplayName", UI = AliasMap.Switcher, Text = "Fake Display Name", GetFunc = function()
+        { Key = "ModMenu_FakeDisplayName", UI = AliasMap.Switcher, Text = "Fake Display Name", GetFunc = function()
           return _G.MWConfig.FakeDisplayName == true
         end, SetFunc = function(context, value)
-          if value == nil then
-            value = context
-          end;
+          if value == nil then value = context end
           return _G.XThrlenFakeDisplayName.SetEnabled(value)
         end },
-{ Key = "ModMenu_AutoFeedback", UI = AliasMap.Switcher, Text = "Auto Feedback", GetFunc = function()
+        { Key = "ModMenu_AutoFeedback", UI = AliasMap.Switcher, Text = "Auto Feedback", GetFunc = function()
           return _G.MWConfig.AutoFeedbackEnabled == true
         end, SetFunc = function(context, value)
-          if value == nil then
-            value = context
-          end;
+          if value == nil then value = context end
           return _G.XThrlenAutoFeedback.SetEnabled(value)
         end },
-{
+        {
           Key = "ModMenu_MenuMode",
           UI = AliasMap.Switcher,
           Text = "Menu mode",
           SwitcherValue = { 1, 2, 3 },
           SwitcherText = { "Menu UI", "In-game Settings", "Both menus" },
-          GetFunc = function()
-            return _G.XThrlenNeonMenus and _G.XThrlenNeonMenus.Mode() or 1
-          end,
+          GetFunc = function() return _G.XThrlenNeonMenus and _G.XThrlenNeonMenus.Mode() or 1 end,
           SetFunc = function(_, v)
-            local n = tonumber(v);
-            if n ~= 1 and n ~= 2 and n ~= 3 then
-              n = 1
-            end;
-            _G.MWConfig.MenuMode = n;
-            if _G.XThrlenNeonMenus then
-              _G.XThrlenNeonMenus.Changed()
-            end;
+            local n = tonumber(v)
+            if n ~= 1 and n ~= 2 and n ~= 3 then n = 1 end
+            _G.MWConfig.MenuMode = n
+            if _G.XThrlenNeonMenus then _G.XThrlenNeonMenus.Changed() end
             return true
           end
         },
-{
+        {
           Key = "ModMenu_MenuLanguage",
           UI = AliasMap.Switcher,
           Text = "Language",
           SwitcherValue = { 1, 2 },
           SwitcherText = { "English", "Tiếng Việt" },
-          GetFunc = function()
-            return _G.MWConfig.MenuLanguage or 1
-          end,
-          SetFunc = function(_, v)
-            return _G.XThrlenSetMenuLanguage(v)
-          end
+          GetFunc = function() return _G.MWConfig.MenuLanguage or 1 end,
+          SetFunc = function(_, v) return _G.XThrlenSetMenuLanguage(v) end
         },
-{ Key = "ModMenu_WhiteBody", UI = AliasMap.Switcher, Text = "White character", GetFunc = function()
-          return _G.MWConfig.WhiteBody
-        end, SetFunc = function(_, v)
-          _G.MWConfig.WhiteBody = (v == true or v == 1);
-          if not _G.MWConfig.WhiteBody and _G.XThrlenClearWhiteBody then
-            _G.XThrlenClearWhiteBody()
-          end;
-          return true
-        end },
-{
-          Key = "ModMenu_ColorEnemyWHVis",
-          UI = AliasMap.Switcher,
-          Text = "Enemy visible color",
-          SwitcherText = { "Red", "Cyan", "Yellow", "Green", "Purple", "White" },
-          SwitcherValue = { 0, 1, 2, 3, 4, 5 },
-          GetFunc = function()
-            return _G.MWConfig.ColorEnemyWHVis or 3
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.ColorEnemyWHVis = v;
-            _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-            return true
-          end
-        },
-{
-          Key = "ModMenu_ColorEnemyWHOcc",
-          UI = AliasMap.Switcher,
-          Text = "Enemy hidden color",
-          SwitcherText = { "Red", "Cyan", "Yellow", "Green", "Purple", "White" },
-          SwitcherValue = { 0, 1, 2, 3, 4, 5 },
-          GetFunc = function()
-            return _G.MWConfig.ColorEnemyWHOcc or 0
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.ColorEnemyWHOcc = v;
-            _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-            return true
-          end
-        },
-{
-          Key = "ModMenu_ColorBotWHVis",
-          UI = AliasMap.Switcher,
-          Text = "Bot visible color",
-          SwitcherText = { "Red", "Cyan", "Yellow", "Green", "Purple", "White" },
-          SwitcherValue = { 0, 1, 2, 3, 4, 5 },
-          GetFunc = function()
-            return _G.MWConfig.ColorBotWHVis or 2
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.ColorBotWHVis = v;
-            _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-            return true
-          end
-        },
-{
-          Key = "ModMenu_ColorBotWHOcc",
-          UI = AliasMap.Switcher,
-          Text = "Bot hidden color",
-          SwitcherText = { "Red", "Cyan", "Yellow", "Green", "Purple", "White" },
-          SwitcherValue = { 0, 1, 2, 3, 4, 5 },
-          GetFunc = function()
-            return _G.MWConfig.ColorBotWHOcc or 4
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.ColorBotWHOcc = v;
-            _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-            return true
-          end
-        },
-{ Key = "ModMenu_GlowIntensity", UI = AliasMap.Slider, Text = "Wall glow intensity", MinValue = 10, MaxValue = 100,
-        GetFunc = function()
-          return _G.MWConfig.GlowIntensity or 60
-        end, SetFunc = function(_, v)
-          _G.MWConfig.GlowIntensity = v;
-          _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-          return true
-        end },
-{ UI = _SpUI },
-{ Key = "ModMenu_GroupMap", UI = AliasMap.TitleSwitcher, Text = 999301, ExpandIndex = 0, GetFunc = function()
-          return _G.MWConfig.GroupMap
-        end, SetFunc = function(c, v)
-          _G.MWConfig.GroupMap = v
-          return true
-        end },
-{ Key = "ModMenu_BlackSky", UI = AliasMap.Switcher, Text = 999168, ExpandHandle = "ModMenu_GroupMap",
-        GetFunc = function()
-          return _G.MWConfig.BlackSky
-        end, SetFunc = function(c, v)
-          _G.MWConfig.BlackSky = v
-          return true
-        end },
-{ Key = "ModMenu_RemoveFog", UI = AliasMap.Switcher, Text = 999169, ExpandHandle = "ModMenu_GroupMap",
-        GetFunc = function()
-          return _G.MWConfig.RemoveFog
-        end, SetFunc = function(c, v)
-          _G.MWConfig.RemoveFog = v
-          return true
-        end },
-{ Key = "ModMenu_RemoveGrass", UI = AliasMap.Switcher, Text = 999170, ExpandHandle = "ModMenu_GroupMap",
-        GetFunc = function()
-          return _G.MWConfig.RemoveGrass
-        end, SetFunc = function(c, v)
-          _G.MWConfig.RemoveGrass = v
-          return true
-        end },
-{ Key = "ModMenu_RemoveTrees", UI = AliasMap.Switcher, Text = 999171, ExpandHandle = "ModMenu_GroupMap",
-        GetFunc = function()
-          return _G.MWConfig.RemoveTrees
-        end, SetFunc = function(c, v)
-          _G.MWConfig.RemoveTrees = v
-          return true
-        end },
-{ Key = "ModMenu_GroupChar", UI = AliasMap.TitleSwitcher, Text = 999302, ExpandIndex = 0, GetFunc = function()
-          return _G.MWConfig.GroupChar
-        end, SetFunc = function(c, v)
-          _G.MWConfig.GroupChar = v
-          return true
-        end },
-{ Key = "ModMenu_ColorBodyNew", UI = AliasMap.Switcher, Text = "Wall hack", ExpandHandle = "ModMenu_GroupChar",
-        GetFunc = function()
-          return _G.MWConfig.WallHackV2
-        end, SetFunc = function(c, v)
-          _G.MWConfig.WallHackV2 = (v == true or v == 1);
-          _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-          if not _G.MWConfig.WallHackV2 and _G.XThrlenClearWallhack then
-            _G.XThrlenClearWallhack()
-          end
-          return true
-        end },
-{ Key = "ModMenu_GroupDisplay", UI = AliasMap.TitleSwitcher, Text = 999303, ExpandIndex = 0, GetFunc = function()
+        { Key = "ModMenu_GroupDisplay", UI = AliasMap.TitleSwitcher, Text = 999303, ExpandIndex = 0, GetFunc = function()
           return _G.MWConfig.GroupDisplay
         end, SetFunc = function(c, v)
           _G.MWConfig.GroupDisplay = v
           return true
         end },
-{ Key = "ModMenu_Ipad_Ex", UI = AliasMap.Switcher, Text = "iPad view", ExpandHandle = "ModMenu_GroupDisplay",
-        GetFunc = function()
-          return _G.MWConfig.IpadView
-        end, SetFunc = function(c, v)
-          _G.MWConfig.IpadView = v
-          return true
-        end },
-{ Key = "ModMenu_IpadVeh_Ex", UI = AliasMap.Switcher, Text = 999236, ExpandHandle = "ModMenu_GroupDisplay",
-        GetFunc = function()
-          return _G.MWConfig.IpadViewVehicle
-        end, SetFunc = function(c, v)
-          _G.MWConfig.IpadViewVehicle = v
-          return true
-        end },
-{ Key = "ModMenu_165FPS", "ModMenu_TargetFPS", UI = AliasMap.Switcher, Text = 999167, ExpandHandle = "ModMenu_GroupDisplay",
-        GetFunc = function()
-          return _G.MWConfig.UnlockFPS
-        end, SetFunc = function(c, v)
-          _G.MWConfig.UnlockFPS = (v == true or v == 1);
+        { Key = "ModMenu_165FPS", UI = AliasMap.Switcher, Text = 999167, ExpandHandle = "ModMenu_GroupDisplay",
+        GetFunc = function() return _G.MWConfig.UnlockFPS end,
+        SetFunc = function(c, v)
+          _G.MWConfig.UnlockFPS = (v == true or v == 1)
           if _G.MWConfig.UnlockFPS then
-            _G.MWConfig.TargetFPS = (_G.MWConfig.TargetFPS or 0) > 0 and _G.MWConfig.TargetFPS or 165;
+            _G.MWConfig.TargetFPS = (_G.MWConfig.TargetFPS or 0) > 0 and _G.MWConfig.TargetFPS or 165
             _G.MWState.GraphicsUnlocked = false
           else
-            _G.MWConfig.TargetFPS = 0;
-            if _G.XThrlenNeonRestoreFPS then
-              _G.XThrlenNeonRestoreFPS()
-            end
+            _G.MWConfig.TargetFPS = 0
           end
           return true
         end },
-{ Key = "ModMenu_WeaponGlow_Ex", UI = AliasMap.Switcher, Text = 999175, ExpandHandle = "ModMenu_GroupDisplay",
-        GetFunc = function()
-          return _G.MWConfig.WeaponGlow
-        end, SetFunc = function(c, v)
+        { Key = "ModMenu_WeaponGlow_Ex", UI = AliasMap.Switcher, Text = 999175, ExpandHandle = "ModMenu_GroupDisplay",
+        GetFunc = function() return _G.MWConfig.WeaponGlow end,
+        SetFunc = function(c, v)
           _G.MWConfig.WeaponGlow = v
           return true
         end },
-{
+        {
           Key = "ModMenu_WeaponGlowColor",
           UI = AliasMap.Switcher,
           Text = 999176,
           ExpandHandle = "ModMenu_GroupDisplay",
           SwitcherText = { [1] = 999226, [2] = 999227, [3] = 999228, [4] = 999229, [5] = 999230 },
           SwitcherValue = { [1] = 1, [2] = 2, [3] = 3, [4] = 4, [5] = 5 },
-          GetFunc = function()
-            return _G.MWState.CustomTextData.WeaponGlowColor or 5
-          end,
+          GetFunc = function() return _G.MWState.CustomTextData.WeaponGlowColor or 5 end,
           SetFunc = function(c, v)
             _G.MWState.CustomTextData.WeaponGlowColor = v
             return true
           end
         },
-{ Key = "ModMenu_WeaponGlowThick", UI = AliasMap.Slider, Text = 999177, ExpandHandle = "ModMenu_GroupDisplay",
+        { Key = "ModMenu_WeaponGlowThick", UI = AliasMap.Slider, Text = 999177, ExpandHandle = "ModMenu_GroupDisplay",
         MinValue = 1, MaxValue = 15, GetFunc = function()
           return _G.MWState.CustomTextData.WeaponGlowThickness or 3
         end, SetFunc = function(c, v)
           _G.MWState.CustomTextData.WeaponGlowThickness = v
-          return true
-        end },
-{ Key = "ModMenu_GroupVehicle", UI = AliasMap.TitleSwitcher, Text = 999304, ExpandIndex = 0, GetFunc = function()
-          return _G.MWConfig.GroupVehicle
-        end, SetFunc = function(c, v)
-          _G.MWConfig.GroupVehicle = v
-          return true
-        end },
-{ Key = "ModMenu_FullGrip", UI = AliasMap.Switcher, Text = 999325, ExpandHandle = "ModMenu_GroupVehicle",
-        GetFunc = function()
-          return _G.MWConfig.FullGrip
-        end, SetFunc = function(c, v)
-          _G.MWConfig.FullGrip = v
-          return true
-        end },
-{ Key = "ModMenu_EnemyAntenna", UI = AliasMap.Switcher, Text = "Enemy Antenna",
-        GetFunc = function()
-          return _G.MWConfig.EnemyAntenna == true
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EnemyAntenna = (v == true or v == 1)
-          if _G.XThrlenEnemyAntenna and _G.XThrlenEnemyAntenna.Tick then
-            pcall(_G.XThrlenEnemyAntenna.Tick, true)
-          end
-          return true
-        end },
-      }
-      local StackESPV2 = {
-{ Key = "ModMenu_EspBombMaster", UI = AliasMap.Switcher, Text = "Bomb / grenade ESP", GetFunc = function()
-          return _G.MWConfig.EspBombMaster
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspBombMaster = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_EspBombActive", UI = AliasMap.Switcher, Text = "Thrown explosives", GetFunc = function()
-          return _G.MWConfig.EspBombActive
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspBombActive = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_EspBombDistance", UI = AliasMap.Slider, Text = "Bomb ESP distance (m)", MinValue = 10,
-        MaxValue = 400, GetFunc = function()
-          return _G.MWConfig.EspBombDistance or 500
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspBombDistance = math.max(10, math.min(400, tonumber(v) or 150));
-          return true
-        end },
-{ Key = "ModMenu_EspShowState", UI = AliasMap.Switcher, Text = "Enemy pose / status", GetFunc = function()
-          return _G.MWConfig.EspShowState
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspShowState = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_EspNationFlag", UI = AliasMap.Switcher, Text = "Enemy nation flag", GetFunc = function()
-          return _G.MWConfig.EspNationFlag
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspNationFlag = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_EspMaxDistance", UI = AliasMap.Slider, Text = "Player ESP distance (m)", MinValue = 20,
-        MaxValue = 1000, GetFunc = function()
-          return _G.MWConfig.EspMaxDistance or 400
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspMaxDistance = math.max(20, math.min(1000, tonumber(v) or 400));
-          return true
-        end },
-{ Key = "ModMenu_EspSkeletonSegmentColor", UI = AliasMap.Switcher, Text = "Skeleton segment visibility",
-        GetFunc = function()
-          return _G.MWConfig.EspSkeletonSegmentColor == true
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspSkeletonSegmentColor = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_EspSkeletonThickness", UI = AliasMap.Slider, Text = "Skeleton thickness", MinValue = 1,
-        MaxValue = 6, GetFunc = function()
-          return _G.MWConfig.EspSkeletonThickness or 2
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspSkeletonThickness = math.max(1, math.min(6, tonumber(v) or 2));
-          return true
-        end },
-{ Key = "ModMenu_OutlineThickness", UI = AliasMap.Slider, Text = "Outline thickness", MinValue = 1, MaxValue = 20,
-        GetFunc = function()
-          return _G.MWConfig.OutlineThickness or 8
-        end, SetFunc = function(_, v)
-          _G.MWConfig.OutlineThickness = math.max(1, math.min(20, tonumber(v) or 8));
-          return true
-        end },
-{ Key = "ModMenu_PlayerNativeMarkers", UI = AliasMap.Switcher, Text = "Native player labels (experimental)",
-        GetFunc = function()
-          return _G.MWConfig.PlayerNativeMarkers == true
-        end, SetFunc = function(_, v)
-          _G.MWConfig.PlayerNativeMarkers = (v == true or v == 1);
-          if not _G.MWConfig.PlayerNativeMarkers and _G.XThrlenNativePlayerMarks then
-            _G.XThrlenNativePlayerMarks.Stop()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_VehicleMaxDistance", UI = AliasMap.Slider, Text = "Vehicle ESP distance (m)", MinValue = 20,
-        MaxValue = 1000, GetFunc = function()
-          return _G.MWConfig.VehicleMaxDistance or 400
-        end, SetFunc = function(_, v)
-          _G.MWConfig.VehicleMaxDistance = math.max(20, math.min(1000, tonumber(v) or 400));
-          return true
-        end },
-{ Key = "ModMenu_ItemMaxDistance", UI = AliasMap.Slider, Text = "Item ESP distance (m)", MinValue = 20,
-        MaxValue = 1000, GetFunc = function()
-          return _G.MWConfig.ItemMaxDistance or 400
-        end, SetFunc = function(_, v)
-          _G.MWConfig.ItemMaxDistance = math.max(20, math.min(1000, tonumber(v) or 400));
-          return true
-        end },
-{ Key = "ModMenu_EspOutline", UI = AliasMap.Switcher, Text = "Enemy outline", GetFunc = function()
-          local v = _G.MWConfig.EspOutline;
-          if v == nil then
-            return false
-          end;
-          return v
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspOutline = (v == true or v == 1);
-          _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-          return true
-        end },
-{ Key = "ModMenu_VehicleShowDistance", UI = AliasMap.Switcher, Text = "Vehicle distance label", GetFunc = function()
-          local v = _G.MWConfig.VehicleShowDistance;
-          if v == nil then
-            return true
-          end;
-          return v
-        end, SetFunc = function(_, v)
-          _G.MWConfig.VehicleShowDistance = (v == true or v == 1);
-          _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-          return true
-        end },
-{ Key = "ModMenu_VehicleShowIcon", UI = AliasMap.Switcher, Text = "Vehicle icons", GetFunc = function()
-          local v = _G.MWConfig.VehicleShowIcon;
-          if v == nil then
-            return true
-          end;
-          return v
-        end, SetFunc = function(_, v)
-          _G.MWConfig.VehicleShowIcon = (v == true or v == 1);
-          _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-          return true
-        end },
-{
-          Key = "ModMenu_EspSkeletonColor",
-          UI = AliasMap.Switcher,
-          Text = "Skeleton color",
-          SwitcherText = { "Red", "Cyan", "Yellow", "Green", "Purple", "White" },
-          SwitcherValue = { 0, 1, 2, 3, 4, 5 },
-          GetFunc = function()
-            return _G.MWConfig.EspSkeletonColor or 4
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.EspSkeletonColor = v;
-            _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-            return true
-          end
-        },
-{
-          Key = "ModMenu_OutlineColor",
-          UI = AliasMap.Switcher,
-          Text = "Outline color",
-          SwitcherText = { "Red", "Cyan", "Yellow", "Green", "Purple", "White" },
-          SwitcherValue = { 0, 1, 2, 3, 4, 5 },
-          GetFunc = function()
-            return _G.MWConfig.OutlineColor or 4
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.OutlineColor = v;
-            _G._WH_ConfigVersion = (_G._WH_ConfigVersion or 0) + 1;
-            return true
-          end
-        },
-{ Key = "ModMenu_EspAimArrow", UI = AliasMap.Switcher, Text = "Enemy direction 360", GetFunc = function()
-          local v = _G.MWConfig.EspAimArrow;
-          if v == nil then
-            return false
-          end;
-          return v
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspAimArrow = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_ArrowOffscreenOnly", UI = AliasMap.Switcher, Text = "Only offscreen enemies", GetFunc = function()
-          local v = _G.MWConfig.ArrowOffscreenOnly;
-          if v == nil then
-            return true
-          end;
-          return v
-        end, SetFunc = function(_, v)
-          _G.MWConfig.ArrowOffscreenOnly = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_EspPlayerBotLabel", UI = AliasMap.Switcher, Text = "Player / Bot label", GetFunc = function()
-          local v = _G.MWConfig.EspPlayerBotLabel;
-          if v == nil then
-            return true
-          end;
-          return v
-        end, SetFunc = function(_, v)
-          _G.MWConfig.EspPlayerBotLabel = (v == true or v == 1);
-          return true
-        end },
-{ Key = "ModMenu_ArrowRadius", UI = AliasMap.Slider, Text = "Arrow radius", MinValue = 60, MaxValue = 400,
-        GetFunc = function()
-          return _G.MWConfig.ArrowRadius or 170
-        end, SetFunc = function(_, v)
-          _G.MWConfig.ArrowRadius = v;
-          return true
-        end },
-{ Key = "ModMenu_ArrowSize", UI = AliasMap.Slider, Text = "Arrow size", MinValue = 16, MaxValue = 50,
-        GetFunc = function()
-          return _G.MWConfig.ArrowSize or 26
-        end, SetFunc = function(_, v)
-          _G.MWConfig.ArrowSize = v;
-          return true
-        end },
-{ Key = "ModMenu_ESPTextSize", UI = AliasMap.Slider, Text = "ESP text size (%)", MinValue = 50, MaxValue = 200,
-        GetFunc = function()
-          return _G.MWConfig.ESPTextSize or 100
-        end, SetFunc = function(_, v)
-          local n = tonumber(v) or 100;
-          if n ~= n then
-            n = 100
-          end;
-          _G.MWConfig.ESPTextSize = math.max(50, math.min(200, n));
-          if _G.XThrlenNativeVehicleMarks then
-            _G.XThrlenNativeVehicleMarks.RefreshTextSize()
-          end;
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_Ex", UI = AliasMap.TitleSwitcher, Text = "Player ESP", ExpandIndex = 0, GetFunc = function()
-          return _G.MWConfig.EspPlayer
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayer = v
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_Count", UI = AliasMap.Switcher, Text = 999178, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerCount
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerCount = v
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_Name", UI = AliasMap.Switcher, Text = 999179, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerName
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerName = v
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_Box", UI = AliasMap.Switcher, Text = 999180, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerBox
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerBox = v
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_Dist", UI = AliasMap.Switcher, Text = 999181, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerDistance
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerDistance = v
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_HP", UI = AliasMap.Switcher, Text = 999182, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerHP
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerHP = v
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_Team", UI = AliasMap.Switcher, Text = 999183, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerTeam
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerTeam = v
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_Weapon", UI = AliasMap.Switcher, Text = 999184, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerWeapon
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerWeapon = v
-          return true
-        end },
-{ Key = "ModMenu_EspPlayer_Line", UI = AliasMap.TitleSwitcher, ExpandIndex = 0, Text = 999185, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerLine
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerLine = v
-          return true
-        end },
-{
-          Key = "ModMenu_SnaplineMode",
-          UI = AliasMap.Switcher,
-          Text = "SNAPLINE ANGLE",
-          ExpandHandle = "ModMenu_EspPlayer_Line",
-          SwitcherValue = { 1, 2, 3 },
-          SwitcherText = { "ON SCREEN", "180°", "360°" },
-          GetFunc = function()
-            return _G.MWConfig.SnaplineMode or 1
-          end,
-          SetFunc = function(_, v)
-            _G.MWConfig.SnaplineMode = math.max(1, math.min(3, math.floor(tonumber(v) or 1)));
-            return true
-          end
-        },
-{ Key = "ModMenu_EspPlayer_Skel", UI = AliasMap.Switcher, Text = 999319, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspPlayerSkeleton
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspPlayerSkeleton = v
-          return true
-        end },
-{ Key = "ModMenu_EspMinimap", UI = AliasMap.Switcher, Text = 999321, ExpandHandle = "ModMenu_EspPlayer_Ex",
-        GetFunc = function()
-          return _G.MWConfig.EspMinimap
-        end, SetFunc = function(c, v)
-          _G.MWConfig.EspMinimap = v
           return true
         end },
       }
@@ -10226,7 +8416,8 @@ end -- ================================================================
         Text = 999000,
         UIKey = "Setting_Page_Privacy",
         Category = {
-{ Key = "Cat_Skin", Text = 999005, Stack = StackSkin }
+{ Key = "Cat_Skin", Text = 999005, Stack = StackSkin },
+          { Key = "Cat_Combat", Text = 999002, Stack = StackCombat }
         }
       }
       _G.XThrlenTrialAccess.GuardRows(_G._ModMenuDef)
@@ -10347,6 +8538,22 @@ end -- ================================================================
     Stop = function() end,
     Tick = function() end,
   }
+  _G.XThrlenNeonUIDrag = _G.XThrlenNeonUIDrag or {
+    Active = nil,
+    Bounds = function() return 1920, 1080 end,
+    Clamp = function(x, y, mw, mh, W, H)
+      return math.max(0, math.min(x or 0, math.max(0, (W or 1920) - (mw or 0)))),
+             math.max(0, math.min(y or 0, math.max(0, (H or 1080) - (mh or 0))))
+    end,
+    Begin = function() end,
+    Release = function() end,
+    Tick = function() end,
+    End = function() end,
+    SetLauncherMovable = function(v)
+      _G.MWConfig.MoveMenuBar = (v == true or v == 1)
+      return true
+    end,
+  }
   _G.MWMenu = {
     root = nil,
     open = false,
@@ -10366,171 +8573,17 @@ end -- ================================================================
   LM.ViewPage = 1
   LM.Layout = {
 {
-      name = "ESP",
-      icon = "ic_visuals",
-      tabs = {
-{
-          vn = "Player",
-          en = "Player",
-          master = "ModMenu_EspPlayer_Ex",
-          keys = { "ModMenu_EspPlayer_Ex", "ModMenu_EspPlayer_Name", "ModMenu_EspPlayer_Dist", "ModMenu_EspPlayerBotLabel",
-          "ModMenu_EspPlayer_Box", "ModMenu_EspPlayer_HP", "ModMenu_EspPlayer_HPHorizontal", "ModMenu_EspPlayer_Team",
-          "ModMenu_EspPlayer_Weapon", "ModMenu_EspShowState", "ModMenu_EspNationFlag", "ModMenu_EspMinimap",
-          "ModMenu_EspPlayer_Count", "ModMenu_EspMaxDistance", "ModMenu_ESPTextSize", "ModMenu_PlayerNativeMarkers" }
-        },
-{
-          vn = "Skeleton",
-          en = "Skeleton",
-          master = "ModMenu_EspPlayer_Skel",
-          keys = { "ModMenu_EspPlayer_Skel", "ModMenu_EspSkeletonThickness", "ModMenu_EspSkeletonColor",
-          "ModMenu_EspSkeletonSegmentColor" }
-        },
-{
-          vn = "Snapline",
-          en = "Snapline",
-          master = "ModMenu_EspPlayer_Line",
-          keys = { "ModMenu_EspPlayer_Line", "ModMenu_SnaplineMode" }
-        },
-{
-          vn = "Outline",
-          en = "Outline",
-          master = "ModMenu_EspOutline",
-          keys = { "ModMenu_EspOutline", "ModMenu_OutlineThickness", "ModMenu_OutlineColor" }
-        },
-{
-          vn = "Enemy direction",
-          en = "Enemy direction",
-          master = "ModMenu_EspAimArrow",
-          keys = { "ModMenu_EspAimArrow", "ModMenu_ArrowOffscreenOnly", "ModMenu_ArrowRadius", "ModMenu_ArrowSize" }
-        },
-{
-          vn = "Vehicle",
-          en = "Vehicle",
-          master = "ModMenu_ESPVehicle_Ex",
-          keys = { "ModMenu_ESPVehicle_Ex", "ModMenu_ESPVeh_Car", "ModMenu_ESPVeh_Moto", "ModMenu_ESPVeh_Offroad",
-          "ModMenu_ESPVeh_Boat", "ModMenu_ESPVeh_Heavy", "ModMenu_ESPVeh_WallHeavy", "ModMenu_VehicleMaxDistance",
-          "ModMenu_VehicleShowDistance", "ModMenu_VehicleShowIcon" }
-        },
-{
-          vn = "Items",
-          en = "Items",
-          master = "ModMenu_EspItem_Ex",
-          keys = { "ModMenu_EspItem_Ex", "ModMenu_EspItem_AR", "ModMenu_EspItem_Sniper", "ModMenu_EspItem_SMG",
-          "ModMenu_EspItem_Shotgun", "ModMenu_EspItem_LMG", "ModMenu_EspItem_Pistol", "ModMenu_EspItem_Melee",
-          "ModMenu_EspItem_Special", "ModMenu_EspItem_Scope", "ModMenu_EspItem_Grenade", "ModMenu_EspItem_Med",
-          "ModMenu_EspItem_Ammo", "ModMenu_EspItem_ShopToken", "ModMenu_EspItem_GasCan", "ModMenu_EspItem_DeadBox",
-          "ModMenu_EspItem_Gear", "ModMenu_EspItem_GearWall", "ModMenu_ItemMaxDistance" }
-        },
-{
-          vn = "Explosives",
-          en = "Explosives",
-          master = "ModMenu_EspBombMaster",
-          keys = { "ModMenu_EspBombMaster", "ModMenu_EspBombActive", "ModMenu_EspBombDistance" }
-        },
-      }
-    },
-{
-      name = "Aimbot",
-      icon = "ic_aimbot",
-      tabs = {
-{
-          vn = "Aim settings",
-          en = "Aim settings",
-          master = "ModMenu_AT_Enable",
-          keys = { "ModMenu_AT_Enable", "ModMenu_AT_ShowFOV", "ModMenu_AutoHeadLock", "ModMenu_AT_VRecoil_Ex",
-          "ModMenu_AT_VRecoil_Value", "ModMenu_AT_HRecoil_Ex", "ModMenu_AT_HRecoil_Value" }
-        },
-{
-          vn = "Magic Bullet",
-          en = "Magic Bullet",
-          keys = { "ModMenu_BulletTrackIcon", "ModMenu_BulletTrackShowIcon", "ModMenu_MagicHead", "ModMenu_MagicBody",
-          "ModMenu_MagicLegs" }
-        },
-{
-          vn = "Hipfire Aim",
-          en = "Hipfire Aim",
-          master = "ModMenu_V33_Hip_Enable",
-          keys = { "ModMenu_V33_Hip_Enable", "ModMenu_V33_Hip_IgKnock", "ModMenu_V33_Hip_IgBot", "ModMenu_V33_Hip_VisCheck",
-          "ModMenu_V33_Hip_Prio", "ModMenu_V33_Hip_Bone", "ModMenu_V33_Hip_Speed", "ModMenu_V33_Hip_Dist",
-          "ModMenu_V33_Hip_FOV" }
-        },
-{
-          vn = "Shotgun Aim",
-          en = "Shotgun Aim",
-          master = "ModMenu_V33_SG_Enable",
-          keys = { "ModMenu_V33_SG_Enable", "ModMenu_V33_SG_IgKnock", "ModMenu_V33_SG_IgBot", "ModMenu_V33_SG_VisCheck",
-          "ModMenu_V33_SG_AutoFire", "ModMenu_V33_SG_OnlyFire", "ModMenu_V33_SG_Prio", "ModMenu_V33_SG_Bone",
-          "ModMenu_V33_SG_Speed", "ModMenu_V33_SG_Dist", "ModMenu_V33_SG_FOV" }
-        },
-{
-          vn = "Scope Aim",
-          en = "Scope Aim",
-          master = "ModMenu_V33_Scope_Enable",
-          keys = { "ModMenu_V33_Scope_Enable", "ModMenu_V33_Scope_IgKnock", "ModMenu_V33_Scope_IgBot",
-          "ModMenu_V33_Scope_VisCheck", "ModMenu_V33_Scope_Prio", "ModMenu_V33_Scope_Bone", "ModMenu_V33_Scope_Speed",
-          "ModMenu_V33_Scope_Dist", "ModMenu_V33_Scope_FOV", "ModMenu_V33_Scope_Pred", "ModMenu_V33_Scope_Recoil" }
-        },
-{
-          vn = "Sniper Aim",
-          en = "Sniper Aim",
-          master = "ModMenu_V33_Sniper_Enable",
-          keys = { "ModMenu_V33_Sniper_Enable", "ModMenu_V33_Sniper_IgKnock", "ModMenu_V33_Sniper_IgBot",
-          "ModMenu_V33_Sniper_VisCheck", "ModMenu_V33_Sniper_Prio", "ModMenu_V33_Sniper_Bone", "ModMenu_V33_Sniper_Speed",
-          "ModMenu_V33_Sniper_Dist", "ModMenu_V33_Sniper_FOV", "ModMenu_V33_Sniper_Pred" }
-        },
-{
-          vn = "Mortar Aim",
-          en = "Mortar Aim",
-          master = "ModMenu_V33_Mortar_Enable",
-          keys = { "ModMenu_V33_Mortar_Enable", "ModMenu_V33_Mortar_FOV", "ModMenu_V33_Mortar_Pred" }
-        },
-      }
-    },
-{
       name = "Combat",
       icon = "ic_memory",
       tabs = {
 {
           vn = "Display",
           en = "Display",
-          headers = { ["ModMenu_Ipad_Ex"] = true, ["ModMenu_IpadVeh_Ex"] = true, ["ModMenu_WeaponGlow_Ex"] = true },
-          parents = { ["ModMenu_IpadViewFOV2"] = "ModMenu_Ipad_Ex", ["ModMenu_IpadVehicleFOV2"] = "ModMenu_IpadVeh_Ex",
-          ["ModMenu_WeaponGlowColor"] = "ModMenu_WeaponGlow_Ex", ["ModMenu_WeaponGlowThick"] = "ModMenu_WeaponGlow_Ex" },
+          headers = { ["ModMenu_WeaponGlow_Ex"] = true },
+          parents = { ["ModMenu_WeaponGlowColor"] = "ModMenu_WeaponGlow_Ex", ["ModMenu_WeaponGlowThick"] = "ModMenu_WeaponGlow_Ex" },
           master = "ModMenu_GroupDisplay",
-          keys = { "ModMenu_GroupDisplay", "ModMenu_Ipad_Ex", "ModMenu_IpadViewFOV2", "ModMenu_IpadVeh_Ex",
-          "ModMenu_IpadVehicleFOV2", "ModMenu_165FPS", "ModMenu_WeaponGlow_Ex", "ModMenu_WeaponGlowColor",
+          keys = { "ModMenu_GroupDisplay", "ModMenu_165FPS", "ModMenu_WeaponGlow_Ex", "ModMenu_WeaponGlowColor",
           "ModMenu_WeaponGlowThick" }
-        },
-{
-          vn = "Wallhack",
-          en = "Wallhack",
-          headers = { ["ModMenu_ColorBodyNew"] = true },
-          parents = { ["ModMenu_ColorEnemyWHVis"] = "ModMenu_ColorBodyNew", ["ModMenu_ColorEnemyWHOcc"] = "ModMenu_ColorBodyNew",
-          ["ModMenu_ColorBotWHVis"] = "ModMenu_ColorBodyNew", ["ModMenu_ColorBotWHOcc"] = "ModMenu_ColorBodyNew",
-          ["ModMenu_GlowIntensity"] = "ModMenu_ColorBodyNew" },
-          master = "ModMenu_GroupChar",
-          keys = { "ModMenu_GroupChar", "ModMenu_ColorBodyNew", "ModMenu_ColorEnemyWHVis", "ModMenu_ColorEnemyWHOcc",
-          "ModMenu_ColorBotWHVis", "ModMenu_ColorBotWHOcc", "ModMenu_GlowIntensity", "ModMenu_WhiteBody",
-          "ModMenu_EnemyAntenna" }
-        },
-{
-          vn = "Vehicle",
-          en = "Vehicle",
-          master = "ModMenu_GroupVehicle",
-          keys = { "ModMenu_GroupVehicle", "ModMenu_FullGrip" }
-        },
-{
-          vn = "Weapon",
-          en = "Weapon",
-          master = "ModMenu_GroupWeapon",
-          keys = { "ModMenu_GroupWeapon", "ModMenu_Accuracy", "ModMenu_Crosshair" }
-        },
-{
-          vn = "Map",
-          en = "Map",
-          master = "ModMenu_GroupMap",
-          keys = { "ModMenu_GroupMap", "ModMenu_BlackSky", "ModMenu_RemoveFog", "ModMenu_RemoveGrass",
-          "ModMenu_RemoveTrees", "ModMenu_RemoveRain", "ModMenu_BrightNight" }
         },
       }
     },
@@ -10590,7 +8643,7 @@ end -- ================================================================
           en = "Settings",
           keys = { "ModMenu_MenuLanguage", "ModMenu_FakeDisplayName", "_btn:custom_name|Custom Name Input",
           "_btn:cycle_name|Change Display Name", "ModMenu_FakeUID", "ModMenu_FakeDisplayUID", "_btn:custom_uid|Custom UID Input",
-          "_btn:cycle_uid|Change Display UID", "ModMenu_AutoFeedback", "_btn:feedback_status|TRẠNG THÁI FEEDBACK",
+          "_btn:cycle_uid|Change Display UID", "ModMenu_BottomCornerMode", "ModMenu_BottomCornerColor", "_btn:bottom_corner_text|Bottom-Left Text Input", "ModMenu_AutoFeedback", "_btn:feedback_status|TRẠNG THÁI FEEDBACK",
           "_btn:reset|Reset Settings" }
         },
       }
@@ -12013,7 +10066,7 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
 ["noHeading"] = true,
 ["keys"] = { "ModMenu_MenuLanguage", "ModMenu_FakeDisplayName", "_btn:custom_name|Custom Name Input",
             "_btn:cycle_name|Change Display Name", "ModMenu_FakeUID", "ModMenu_FakeDisplayUID", "_btn:custom_uid|Custom UID Input",
-            "_btn:cycle_uid|Change Display UID", "ModMenu_AutoFeedback", "_btn:feedback_status|TRẠNG THÁI FEEDBACK",
+            "_btn:cycle_uid|Change Display UID", "ModMenu_BottomCornerMode", "ModMenu_BottomCornerColor", "_btn:bottom_corner_text|Bottom-Left Text Input", "ModMenu_AutoFeedback", "_btn:feedback_status|TRẠNG THÁI FEEDBACK",
             "_btn:reset|Reset Settings" },
 ["parents"] = { ["ModMenu_BulletTrackShowIcon"] = "ModMenu_BulletTrackIcon", ["ModMenu_MagicHead"] = "ModMenu_BulletTrackIcon",
             ["ModMenu_MagicBody"] = "ModMenu_BulletTrackIcon", ["ModMenu_MagicLegs"] = "ModMenu_BulletTrackIcon",
@@ -13478,36 +11531,6 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
       end
     end
   end
-  _G.XThrlenRestoreDisabledVehicleWalls = function()
-    local cfg = _G.MWConfig or {};
-    if cfg.EspVehicle == true or cfg.EspVehicle == 1 then
-      return
-    end
-    for key, meshes in pairs(_G.XThrlenVehicleWallMeshes or {}) do
-      local complete = true
-      for _, mesh in ipairs(meshes) do
-        if Valid(mesh) then
-          local ok = pcall(function()
-            if type(mesh.SetDrawDyeing) == 'function' then
-              mesh:SetDrawDyeing( false);
-              mesh:SetDrawHighlight( false);
-              mesh:SetDrawIdeaOutline( false);
-              mesh:SetRenderCustomDepth( false)
-            end
-          end)
-          if not ok then
-            complete = false
-          end
-        end
-      end
-      if complete then
-        _G.XThrlenVehicleWallMeshes[key] = nil;
-        if _G.VehWallState then
-          _G.VehWallState[key] = nil
-        end
-      end
-    end
-  end
   _G.XThrlenUnlockFPSEnforce = function()
     local now = _G.RealNow()
     if now - (_G.MWState.LastFPSEnforce or 0) < 2 then
@@ -13544,6 +11567,452 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
       end
     end
   end
+  do
+    local W = {
+      NextAt = 0,
+      OrigBID = nil,
+      OrigHour = nil,
+    }
+    _G.XThrlenCornerWatermark = W
+    local COLORS = {
+      [1] = { 1.0, 1.0, 1.0, 1.0 },
+      [2] = { 1.0, 0.84, 0.25, 1.0 },
+      [3] = { 0.25, 1.0, 0.45, 1.0 },
+      [4] = { 0.2, 0.9, 1.0, 1.0 },
+      [5] = { 1.0, 0.3, 0.3, 1.0 },
+      [6] = { 1.0, 0.45, 0.8, 1.0 },
+    }
+    local function getRoots()
+      local roots = {}
+      pcall(function()
+        local T = require("GameLua.Mod.BaseMod.Common.UI.InGameUITools")
+        if T and T.GetMainControlBaseUI then
+          local m = T.GetMainControlBaseUI()
+          if Valid(m) then
+            roots[#roots + 1] = m
+          end
+        end
+      end)
+      pcall(function()
+        if _G.UIManager and _G.UIManager.UI_Config_InGame and _G.UIManager.UI_Config_InGame.BIDHourUI then
+          local ui = _G.UIManager.GetUI(_G.UIManager.UI_Config_InGame.BIDHourUI)
+          if ui and Valid(ui.UIRoot) then
+            roots[#roots + 1] = ui.UIRoot
+          end
+        end
+      end)
+      return roots
+    end
+    function W.GetText()
+      local cfg = _G.MWConfig or {}
+      return tostring(cfg.BottomCornerTextBID or "")
+    end
+    function W.SetText(bidText, hourText)
+      _G.MWConfig = _G.MWConfig or {}
+      if bidText ~= nil then
+        _G.MWConfig.BottomCornerTextBID = tostring(bidText)
+      end
+      if hourText ~= nil then
+        _G.MWConfig.BottomCornerTextHour = tostring(hourText)
+      end
+      if (tostring(_G.MWConfig.BottomCornerTextBID or "") ~= "" or tostring(_G.MWConfig.BottomCornerTextHour or "") ~= "") and (tonumber(_G.MWConfig.BottomCornerMode) or 0) == 0 then
+        _G.MWConfig.BottomCornerMode = 1
+      end
+      W.Apply(true)
+    end
+    function W.Apply(force)
+      local cfg = _G.MWConfig or {}
+      local mode = tonumber(cfg.BottomCornerMode) or 0
+      if not force and mode == 0 then
+        return
+      end
+      local roots = getRoots()
+      if #roots == 0 then
+        return
+      end
+      local FSlateColor = _G.FSlateColor or import("SlateColor")
+      local FLinearColor = _G.FLinearColor or import("LinearColor")
+      local c = COLORS[tonumber(cfg.BottomCornerColor) or 2] or COLORS[2]
+      for _, ui in ipairs(roots) do
+        local bidW = ui.TextBlock_BID
+        local hourW = ui.TextBlock_Hour
+        if mode == 2 then
+          for _, w in ipairs({ bidW, hourW }) do
+            if Valid(w) then
+              pcall(function() w:SetWidgetVisibility(UEnums.ESlateVisibility.Collapsed) end)
+            end
+          end
+        elseif mode == 1 then
+          local customBid = tostring(cfg.BottomCornerTextBID or "")
+          local customHour = tostring(cfg.BottomCornerTextHour or "")
+          if Valid(bidW) then
+            pcall(function()
+              bidW:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
+              if W.OrigBID == nil and bidW.GetText then
+                W.OrigBID = tostring(bidW:GetText() or "")
+              end
+              bidW:SetText(customBid)
+              if FSlateColor and FLinearColor and bidW.SetColorAndOpacity then
+                bidW:SetColorAndOpacity(FSlateColor(FLinearColor(c[1], c[2], c[3], c[4])))
+              end
+            end)
+          end
+          if Valid(hourW) then
+            pcall(function()
+              hourW:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible)
+              if W.OrigHour == nil and hourW.GetText then
+                W.OrigHour = tostring(hourW:GetText() or "")
+              end
+              hourW:SetText(customHour)
+              if FSlateColor and FLinearColor and hourW.SetColorAndOpacity then
+                hourW:SetColorAndOpacity(FSlateColor(FLinearColor(c[1], c[2], c[3], c[4])))
+              end
+            end)
+          end
+        else
+          for _, w in ipairs({ bidW, hourW }) do
+            if Valid(w) then
+              pcall(function() w:SetWidgetVisibility(UEnums.ESlateVisibility.SelfHitTestInvisible) end)
+            end
+          end
+          if Valid(bidW) and W.OrigBID ~= nil then
+            pcall(function() bidW:SetText(W.OrigBID) end)
+          end
+          if Valid(hourW) and W.OrigHour ~= nil then
+            pcall(function() hourW:SetText(W.OrigHour) end)
+          end
+        end
+      end
+    end
+    function W.Tick()
+      local cfg = _G.MWConfig or {}
+      local mode = tonumber(cfg.BottomCornerMode) or 0
+      if mode == 0 then
+        return
+      end
+      local now = _G.RealNow()
+      if now < (W.NextAt or 0) then
+        return
+      end
+      W.NextAt = now + 0.5
+      W.Apply(false)
+    end
+  end
+  _G.InitializeGraphicsUnlock = function()
+    if not XThrlenNeonAuthorized() then
+      return
+    end
+    if _G.MWState.GraphicsUnlocked then
+      return
+    end
+    pcall(function()
+      local SettingCfg = require("client.logic.setting.setting_config")
+      local GraphicSettingDB = require("client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
+      if SettingCfg then
+        if SettingCfg.TpViewValue then
+          SettingCfg.TpViewValue.max = 160
+        end
+        if SettingCfg.FpViewValue then
+          SettingCfg.FpViewValue.max = 160
+        end
+      end
+      if GraphicSettingDB then
+        if GraphicSettingDB.TpViewValue then
+          GraphicSettingDB.TpViewValue.max = 160
+        end
+      end
+    end)
+    pcall(function()
+      local logic_setting_graphics = require("client.slua.logic.setting.logic_setting_graphics")
+      local GSC_FPS = require("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_FPS")
+      local GSC_FPSFT = require("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_FPSFT")
+      local GraphicSettingDB = require("client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
+      local KismetMathLibrary = import("KismetMathLibrary") or _G.KismetMathLibrary
+      local FLinearColor = import("LinearColor") or _G.FLinearColor
+      if logic_setting_graphics then
+        local old_SetFPS = logic_setting_graphics.SetFPS
+        function logic_setting_graphics.SetFPS(gameInstance, FPSLevel)
+          if old_SetFPS then
+            old_SetFPS(gameInstance, FPSLevel)
+          end
+          if FPSLevel == 8 then
+            if _G.XThrlenNeonOriginalFPS == nil then
+              pcall(function()
+                local lib = import("STExtraBlueprintFunctionLibrary")
+                _G.XThrlenNeonOriginalFPS = lib.GetConsoleVariableFloatValue("t.MaxFPS")
+              end)
+            end
+            local tgt = tostring((_G.MWConfig.TargetFPS or 0) > 0 and _G.MWConfig.TargetFPS or 165)
+            gameInstance:ExecuteCMD("t.MaxFPS", tgt)
+            gameInstance:ExecuteCMD("r.FrameRateLimit", tgt)
+          end
+        end
+      end
+      if GSC_FPS and GSC_FPS.__inner_impl then
+        local fps_impl = GSC_FPS.__inner_impl
+        function fps_impl:GetMaxFPSLevel()
+          return 8, 8
+        end
+        function fps_impl:InitRealSupportFPS()
+          local RealSupportFPS = {}
+          for i = 1, 8 do
+            RealSupportFPS[i] = { true, true }
+          end
+          if GraphicSettingDB then
+            GraphicSettingDB:UpdateUIData(GraphicSettingDB.RealSupportFPS, RealSupportFPS, false)
+          end
+          return RealSupportFPS
+        end
+        function fps_impl:UpdateSelectedFPSState(selectedLevel)
+          if not slua.isValid(self.UIRoot) then
+            return
+          end
+          for level = 2, 8 do
+            local name = "NodeFps" .. (({ [2] = 20, [3] = 25, [4] = 30, [5] = 40, [6] = 60, [7] = 90, [8] = 120 })[level] or 120)
+            local widget = self.UIRoot[name]
+            if slua.isValid(widget) then
+              widget:SetIsEnabled(true)
+              pcall(function()
+                widget:SetRenderOpacity(1.0)
+              end)
+              local switcher = self.UIRoot["WidgetSwitcher_" .. level]
+              if slua.isValid(switcher) then
+                switcher:SetActiveWidgetIndex(level == selectedLevel and 0 or 1)
+              end
+            end
+          end
+        end
+      end
+      if GSC_FPSFT and GSC_FPSFT.__inner_impl then
+        local ft_impl = GSC_FPSFT.__inner_impl
+        local NMinFPS, NStep = 90, 5
+        local function clamp(value, min, max)
+          if value < min then return min end
+          if max < value then return max end
+          return value
+        end
+        local function lerp(a, b, t)
+          return a + (b - a) * t
+        end
+        local function _getColorByPercent(start, finish, percent)
+          if not FLinearColor then return nil end
+          return FLinearColor(lerp(start.R, finish.R, percent), lerp(start.G, finish.G, percent), lerp(start.B, finish.B, percent), lerp(start.A, finish.A, percent))
+        end
+        ft_impl.ShowOrHide = function(self)
+          self:SelfHitTestInvisible()
+          if self.InitFPSFTSwitch then
+            self:InitFPSFTSwitch()
+          end
+        end
+        ft_impl.InitFPSFTSwitch = function(self)
+          local FPSFineTuneSwitch = GraphicSettingDB:GetUIData(GraphicSettingDB.FPSFineTuneSwitch)
+          if self.UIRoot.Setting_Switch then
+            self.UIRoot.Setting_Switch:SetSwitcherEnable2(FPSFineTuneSwitch, true)
+          end
+          if self.UIRoot.CanvasPanel_8 then
+            self:SetWidgetVisible(self.UIRoot.CanvasPanel_8, FPSFineTuneSwitch)
+          end
+          if self.UIRoot.WidgetSwitcher_0 then
+            self.UIRoot.WidgetSwitcher_0:SetActiveWidgetIndex(2)
+          end
+          if self.InitFPSFTValue165 then
+            self:InitFPSFTValue165()
+          end
+        end
+        ft_impl.InitFPSFTValue165 = function(self)
+          local itemRoot = self.UIRoot
+          local FPSFineTuneSwitch = GraphicSettingDB:GetUIData(GraphicSettingDB.FPSFineTuneSwitch)
+          local FPSFineTuneNum = 240
+          if FPSFineTuneSwitch then
+            FPSFineTuneNum = GraphicSettingDB:GetUIData(GraphicSettingDB.FPSFineTuneNum) or 240
+            itemRoot.Slider_screen3:SetLocked(false)
+            if FLinearColor then
+              itemRoot.ProgressBar_screen3:SetFillColorAndOpacity(FLinearColor(1.0, 1.0, 1.0, 1.0))
+              itemRoot.Slider_screen3:SetSliderHandleColor(FLinearColor(1.0, 1.0, 1.0, 1.0))
+            end
+          else
+            itemRoot.Slider_screen3:SetLocked(true)
+            if FLinearColor then
+              itemRoot.ProgressBar_screen3:SetFillColorAndOpacity(FLinearColor(1.0, 0.625, 0.6, 1))
+              itemRoot.Slider_screen3:SetSliderHandleColor(FLinearColor(1.0, 0.625, 0.6, 1.0))
+            end
+          end
+          local FPSFineTunePer = (FPSFineTuneNum - NMinFPS) / (240 - NMinFPS)
+          itemRoot.Veihclescreen3:SetText(tostring(FPSFineTuneNum))
+          itemRoot.Slider_screen3:SetValue(FPSFineTunePer)
+          itemRoot.ProgressBar_screen3:SetPercent(FPSFineTunePer)
+          if FLinearColor then
+            local startColor = FLinearColor(1.0, 1.0, 1.0, 1.0)
+            local midColor = FLinearColor(1.0, 0.54, 0.11, 1.0)
+            local endColor = FLinearColor(1.0, 0.23, 0.15, 1.0)
+            local sliderColor = FPSFineTunePer < 0.4 and startColor or _getColorByPercent(midColor, endColor, (FPSFineTunePer - 0.4) / 0.6)
+            itemRoot.Slider_screen3:SetSliderHandleColor(sliderColor)
+          end
+        end
+        ft_impl.OnFPSFTValueChange3 = function(self, FPSFineTuneNum)
+          GraphicSettingDB:UpdateUIData(GraphicSettingDB.FPSFineTuneNum, FPSFineTuneNum)
+          if self.InitFPSFTValue165 then
+            self:InitFPSFTValue165()
+          end
+          if self:GetParentUI() then
+            self:GetParentUI():SetDirty(true)
+          end
+          local gameInstance = GraphicSettingDB.GetGameInstance and GraphicSettingDB.GetGameInstance()
+          if gameInstance then
+            gameInstance:ExecuteCMD("t.MaxFPS", tostring(FPSFineTuneNum))
+            gameInstance:ExecuteCMD("r.FrameRateLimit", tostring(FPSFineTuneNum))
+          end
+        end
+        ft_impl.OnFPSFTSliderValueChange3 = function(self, value)
+          if GraphicSettingDB:GetUIData(GraphicSettingDB.FPSFineTuneSwitch) and KismetMathLibrary then
+            local FPSFineTuneNum = KismetMathLibrary.FCeil(value * (240 - NMinFPS) / NStep) * NStep + NMinFPS
+            self:OnFPSFTValueChange3(clamp(FPSFineTuneNum, NMinFPS, 240))
+          end
+        end
+        ft_impl.OnFPSFTAdd = ft_impl.OnFPSFTAdd3
+        ft_impl.OnFPSFTMinus = ft_impl.OnFPSFTMinus3
+        ft_impl.OnFPSFTAdd2 = ft_impl.OnFPSFTAdd3
+        ft_impl.OnFPSFTMinus2 = ft_impl.OnFPSFTMinus3
+        ft_impl.OnFPSFTSliderValueChange = ft_impl.OnFPSFTSliderValueChange3
+        ft_impl.OnFPSFTSliderValueChange2 = ft_impl.OnFPSFTSliderValueChange3
+      end
+    end)
+    pcall(function()
+      local ERQ = import("ERenderQuality")
+      local GHU = require("client.slua.umg.NewSetting.GraphicsNew.GraphicHelperUtil")
+      local LSG = require("client.slua.logic.setting.logic_setting_graphics")
+      local GraphicSettingDB = require("client.slua.umg.NewSetting.GraphicsNew.GraphicSettingDB")
+      local GraphicConst = require("client.slua.umg.NewSetting.GraphicsNew.GraphicConst")
+      if type(GHU) == "table" and not GHU.__MWUltra then
+        GHU.__MWUltra = true
+        GHU.GetEffectiveQuality = function(targetQuality)
+          return targetQuality
+        end
+      end
+      if type(LSG) == "table" and not LSG.__MWUltra then
+        LSG.__MWUltra = true
+        LSG.MountQualityPak = function(renderQuality)
+          if renderQuality == ERQ.ULTRAHIGHDEFINITION then
+            pcall(LSG.MountPakFile)
+          else
+            pcall(LSG.UnmountPakFile)
+          end
+        end
+      end
+      local GSC_Quality = require("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_Quality")
+      local q_impl = GSC_Quality and rawget(GSC_Quality, "__inner_impl")
+      if q_impl and not q_impl.__MWUltra then
+        q_impl.__MWUltra = true
+        q_impl.OnClickQuality = function(self, quality)
+          pcall(function()
+            if _G.sound_config then
+              self:PlayAudio(_G.sound_config.click_v1)
+            end
+          end)
+          if not GHU.CanChangeArtQuality(quality) then
+            return
+          end
+          local function apply(bSave)
+            if not slua.isValid(self.UIRoot) then
+              return
+            end
+            GraphicSettingDB:UpdateSelectedQuality(quality)
+            self:UpdateUI()
+            if bSave then
+              self:GetParentUI():SaveQualityAndFPS()
+            end
+            self:GetParentUI():SetDirty(true)
+          end
+          if quality == ERQ.VERYSMOOTH then
+            apply(false)
+            return
+          end
+          local FPSLevel = GraphicSettingDB:GetUIData(GraphicSettingDB.SelectedFPS)
+          if (quality == ERQ.HIGHDEFINITIONPLUS or quality == ERQ.ULTRAHIGHDEFINITION or quality == ERQ.HIGHDEFINITION) and FPSLevel == GraphicConst.FPSLevelDef.FPS60 or FPSLevel >= GraphicConst.FPSLevelDef.FPS90 then
+            self:ChangeQualityAndFPSConfirm(function()
+              apply(true)
+            end)
+          else
+            apply(false)
+          end
+        end
+        local old_UD = q_impl.UpdateDownload
+        q_impl.UpdateDownload = function(self, ...)
+          if old_UD then
+            pcall(old_UD, self, ...)
+          end
+          pcall(function()
+            local gi = slua_GameFrontendHUD:GetGameInstance()
+            if not gi or gi:GetDeviceMaxSupportLevel() >= ERQ.ULTRAHIGHDEFINITION then
+              return
+            end
+            if not GameStatus.IsInLobbyOrMainCity() then
+              return
+            end
+            local PufferConst = require("client.slua.logic.download.puffer_const")
+            local cdh = require("client.slua.common.common_download_handler")
+            cdh.CreateDownloadUIReturnUIBase(PufferConst.ENUM_DownloadType.RES, { "res_baltichd" }, self, self.UIRoot.Panel_SuperHigh, {
+              showProgress = true,
+              pos = FVector2D(6, -6),
+              size = 20
+            })
+          end)
+        end
+      end
+      local GSC_HDR = require("client.slua.umg.NewSetting.GraphicsNew.Comps.GSC_HDR_Item")
+      local h_impl = GSC_HDR and rawget(GSC_HDR, "__inner_impl")
+      if h_impl and not h_impl.__MWUltra then
+        h_impl.__MWUltra = true
+        h_impl.trySetQuality = function(self, quality, toggleIndex, isFight)
+          if not GHU.CanChangeArtQuality(quality) then
+            return
+          end
+          local function inner()
+            if isFight then
+              self.curSelectedQuality_Fight = quality
+            else
+              self.curSelectedQuality = quality
+            end
+            self:UpdateHDRQualityAndFPS(quality, isFight)
+            self:switchToggle(toggleIndex, isFight)
+            self:GetParentUI():SetDirty(true)
+          end
+          if isFight and (quality == ERQ.HIGHDEFINITIONPLUS or quality == ERQ.ULTRAHIGHDEFINITION) then
+            local CommonMsgBoxMgr = require("client.slua.logic.common.logic_common_msg_box")
+            local LU = _G.LocUtil
+            CommonMsgBoxMgr.Show(2, LU and LU.GetLocalizeResStr(101001) or "", LU and LU.GetLocalizeResStr(200000455) or "", inner)
+          else
+            inner()
+          end
+        end
+      end
+      _G.MWUltraHDEnsurePak = function()
+        pcall(function()
+          if _G.MWState.UltraPakRequested then
+            return
+          end
+          local cfg = slua_GameFrontendHUD and slua_GameFrontendHUD:GetUserSettings()
+          if not cfg or (cfg.BattleRenderQuality ~= ERQ.ULTRAHIGHDEFINITION and cfg.LobbyRenderQuality ~= ERQ.ULTRAHIGHDEFINITION) then
+            return
+          end
+          local PufferConst = require("client.slua.logic.download.puffer_const")
+          local PM = require("client.slua.logic.download.puffer.puffer_manager")
+          local st = PM.GetState(PufferConst.ENUM_DownloadType.RES, { "res_baltichd" })
+          if st == PufferConst.ENUM_DownloadState.Done then
+            _G.MWState.UltraPakRequested = true
+            return
+          end
+          _G.MWState.UltraPakRequested = true
+          PM.Download(PufferConst.ENUM_DownloadType.RES, { "res_baltichd" }, "MWUltraHD", function()
+            Notify("Ultra HD texture pack downloaded")
+          end)
+          Notify("Ultra HD: downloading texture pack (res_baltichd)")
+        end)
+      end
+    end)
+    _G.MWState.GraphicsUnlocked = true
+    Notify("Graphics Ultra HD & 165 FPS Unlocked")
+  end
   _G.XThrlenSkinSlowTick = function(localPlayer)
     local isAlive = type(localPlayer.IsAlive) == "function" and localPlayer:IsAlive() or true
     if not isAlive then
@@ -13570,6 +12039,20 @@ PERSONAL CONTROLS|ĐIỀU KHIỂN CÁ NHÂN|个人控制
     end
     if not XThrlenNeonAuthorized() then
       return
+    end
+    if _G.MWConfig and _G.MWConfig.UnlockFPS then
+      if _G.InitializeGraphicsUnlock and not (_G.MWState and _G.MWState.GraphicsUnlocked) then
+        pcall(_G.InitializeGraphicsUnlock)
+      end
+      if _G.XThrlenUnlockFPSEnforce then
+        pcall(_G.XThrlenUnlockFPSEnforce)
+      end
+      if _G.MWUltraHDEnsurePak then
+        pcall(_G.MWUltraHDEnsurePak)
+      end
+    end
+    if _G.XThrlenCornerWatermark and _G.XThrlenCornerWatermark.Tick then
+      pcall(_G.XThrlenCornerWatermark.Tick)
     end
     if _G.XThrlenHeldAttachmentCollectorTick and _G.XThrlenNeonLobbySceneAllowed and _G.XThrlenNeonLobbySceneAllowed() == true then
       local now = _G.RealNow()

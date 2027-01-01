@@ -333,6 +333,22 @@ if [ "${LOCAL_MODE}" -eq 1 ]; then
         exit 1
     fi
 else
+    echo "[*] Checking latest version on GitHub (${GH_OWNER_REPO}@${GH_BRANCH})..."
+    GH_VER=""
+    GH_UPDATED=""
+    GH_COMMIT=""
+    if fetch_url "${API_BASE}/version.txt?ref=${GH_BRANCH}" "${WORK_TMP}/version.txt" "Accept: application/vnd.github.raw+json" && [ -s "${WORK_TMP}/version.txt" ]; then
+        GH_VER=$(sed -n 's/^version=//p' "${WORK_TMP}/version.txt" | head -n 1 | tr -d '\r')
+    elif fetch_url "${RAW_BASE}/version.txt" "${WORK_TMP}/version.txt" "" && [ -s "${WORK_TMP}/version.txt" ]; then
+        GH_VER=$(sed -n 's/^version=//p' "${WORK_TMP}/version.txt" | head -n 1 | tr -d '\r')
+    fi
+    if fetch_url "https://api.github.com/repos/${GH_OWNER_REPO}/commits?path=payload.pak&sha=${GH_BRANCH}&per_page=1" "${WORK_TMP}/commit.json" "" && [ -s "${WORK_TMP}/commit.json" ]; then
+        GH_COMMIT=$(sed -n 's/.*"sha":[[:space:]]*"\([0-9a-f]\{7\}\).*/\1/p' "${WORK_TMP}/commit.json" | head -n 1)
+        GH_UPDATED=$(sed -n 's/.*"date":[[:space:]]*"\([0-9T:\-]*Z\)".*/\1/p' "${WORK_TMP}/commit.json" | head -n 1 | sed 's/T/ /; s/Z/ UTC/')
+    fi
+    if [ -n "${GH_VER}" ] || [ -n "${GH_UPDATED}" ]; then
+        echo "[+] GitHub version: v${GH_VER:-unknown} | Updated: ${GH_UPDATED:-unknown}${GH_COMMIT:+ (commit ${GH_COMMIT})}"
+    fi
     echo "[*] Syncing latest payload.pak from GitHub..."
     if fetch_url "${API_RAW_URL}" "${PAYLOAD_CACHE}.tmp" "Accept: application/vnd.github.raw+json" && [ -s "${PAYLOAD_CACHE}.tmp" ]; then
         mv "${PAYLOAD_CACHE}.tmp" "${PAYLOAD_CACHE}"
